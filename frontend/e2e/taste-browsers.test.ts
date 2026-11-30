@@ -35,6 +35,7 @@ describe('口味浏览器来源', () => {
         await route.fulfill({ json: { dashboard: data() } });
       });
       await page.reload(); await settle(page);
+      await page.getByRole('tab', { name: '浏览器记录', exact: true }).click();
       const sources = page.getByRole('region', { name: '数据源', exact: true });
       assert.equal(await sources.count(), 1);
       assert.equal(await sources.locator('[data-taste-source]').count(), 2);
@@ -90,6 +91,7 @@ describe('口味浏览器来源', () => {
         await route.fulfill({ json: { removed: 1284, dashboard: data() } });
       });
       await page.reload(); await settle(page);
+      await page.getByRole('tab', { name: '浏览器记录', exact: true }).click();
       await page.getByRole('button', { name: '更多取得浏览记录的方式', exact: true }).click();
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: '导入书签文件', exact: true }).click();

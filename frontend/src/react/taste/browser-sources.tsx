@@ -8,9 +8,8 @@ import { confirmModal } from '@peach/legacy/ui';
 import { errorMessage } from '../../api';
 import { cardClass } from '../components/card';
 import { Note } from '../components/note';
-import { queryClient } from '../query';
 import { busyProps } from '../settings/use-action';
-import { configureTasteBrowser, tasteKey, type BrowserSource, type TasteSource } from './taste';
+import { configureTasteBrowser, storeTasteDashboard, type BrowserSource, type TasteSource } from './taste';
 
 export const SOURCE_TILE = 'flex min-w-0 items-center gap-3 rounded-xl bg-background-primary-default p-3';
 
@@ -22,7 +21,7 @@ export function BrowserSources({ browsers, sources, range, children }:
   const change = useMutation({
     mutationFn: (body: Parameters<typeof configureTasteBrowser>[0]) => configureTasteBrowser(body, range),
     onSuccess: result => {
-      queryClient.setQueryData(tasteKey(range), result.dashboard);
+      storeTasteDashboard(range, result.dashboard);
       setAdding(false); setName(''); setPath('');
     },
   });

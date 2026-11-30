@@ -1,5 +1,7 @@
 # 复用清单
 
+内部偏好复用 `actor_details.gender_filter` 的性别口径与 `actor_details.public` 的来源、手工覆盖和旧资料回落；评分榜复用 `web_entity_feedback.summaries` 的场景去重及厂牌层级关系。前端复用 BoardUI Tabs、Switch、共享名次列表、评分摘要和 Progress。场景标签与演员特征使用既有正向观看和反馈权重，同一场景的相同特征只计一次；未新增依赖或数据表。
+
 javm 保留已校验的离线快照与提交锁；2026-11-24 公开仓库 API 及原始 README 返回 HTTP 404，当前维护状态未取得，更新检查由人工触发，不计作可用的在线参考。Atlas 的在线 README 与分支检查使用公开的 `main`，原快照及提交锁保留，内容变更仍需复核。
 
 作品卡片排序复用列表的 `DataTableSort` 与 BoardUI Select，选项由 `sort-preferences.ts` 的 `CATALOG_SORT_OPTIONS` 统一提供；实体资料链接复用 `entityPath` 和现有导航动作。未新增依赖、接口或数据表。

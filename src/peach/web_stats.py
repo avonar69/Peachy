@@ -73,6 +73,7 @@ def taste_inputs(contract: WebContract, window: str) -> tuple:
 TASTE_FACE_RANKINGS = {
     "creator": ("creators", "browser_creators", "peach_creators"),
     "performer": ("performers", "browser_performers", "peach_performers"),
+    "studio": ("watched_studios", "rated_studios"),
 }
 
 
@@ -88,6 +89,8 @@ def _attach_taste_face_availability(contract: WebContract, rankings: dict) -> No
     数量重复跑。
     """
     for kind, keys in TASTE_FACE_RANKINGS.items():
+        if kind == 'performer':
+            keys = (*keys, 'watched_performers', 'rated_performers')
         rows = list({id(row): row for key in keys
                      for row in rankings.get(key) or ()}.values())
         if not rows:
@@ -109,7 +112,10 @@ def q_taste(contract: WebContract, args=None):
             contract.taste_history_store,
             connection,
             since=_taste_since(window),
+            genders=str(args.get('genders') or 'all'),
         )
+        from .taste_library import enrich
+        enrich(connection, payload, genders=str(args.get('genders') or 'all'), since=_taste_since(window))
     # 取图可用性在库连接之外判：它读的是头像目录的索引，不是账本。
     _attach_taste_face_availability(contract, payload.get("rankings") or {})
     updated_at = None

@@ -1,0 +1,90 @@
+"""内部偏好排名使用隔离账本验证，不读取个人数据。"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from peach.entities import upsert_asset_entity
+from peach.migrations import upgrade
+from peach.repository import LedgerDatabase
+from peach.taste_library import enrich
+
+
+class TasteLibraryTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.database = LedgerDatabase(self.root / 'ledger.db')
+        upgrade(self.database.db_path, Path(__file__).resolve().parents[1] / 'migrations')
+        with self.database.write_transaction() as connection:
+            for aid, plays, rating, medium, disposal in (
+                (1, 3, 90, 'video', None), (2, 7, 50, 'video', None),
+                (3, 1, None, 'video', None), (4, 99, 100, 'image', None),
+                (5, 88, 100, 'video', 'trash'), (6, 2, 80, 'video', None)):
+                connection.execute("INSERT INTO asset(id,location,path,name,catalog_title,medium,disposal,play_count,rating,last_played) "
+                    "VALUES(?,'local',?,?,?, ?,?,?,?,?)", (aid, f'R:\\{aid}.mp4', str(aid), f'Scene {aid}', medium, disposal, plays, rating,
+                    1700000000 if aid == 6 else 1800000000))
+                self.actor = upsert_asset_entity(connection, kind='performer', name='Actor A', asset_id=aid, role='performer', source='test')
+                self.studio = upsert_asset_entity(connection, kind='studio', name='Studio A', asset_id=aid, role='studio', source='test')
+                upsert_asset_entity(connection, kind='tag', name='Comedy', asset_id=aid, role='tag', source='test')
+            self.other = upsert_asset_entity(connection, kind='performer', name='Actor B', asset_id=1, role='performer', source='test')
+            upsert_asset_entity(connection, kind='performer', name='Actor A', asset_id=1, role='performer', source='another')
+            for eid, gender in ((self.actor, 'FEMALE'), (self.other, 'MALE')):
+                connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({
+                    'stashdb_profile': {'gender': gender, 'ethnicity': 'WHITE', 'eye_color': 'BLUE'},
+                    'actor_profile_edits': {'eye_color': 'GREEN'} if gender == 'FEMALE' else {}}), eid))
+
+    def view(self, **kwargs):
+        payload = {'rankings': {'browser_performers': [{'entity_id': self.actor}, {'entity_id': self.other}]}}
+        with self.database.read_connection() as connection:
+            enrich(connection, payload, **kwargs)
+        return payload
+
+    def test_rankings_filter_actors_and_exclude_unrated_deleted_and_images(self):
+        view = self.view(genders='FEMALE')
+        ranks = view['rankings']
+        self.assertEqual([row['entity_id'] for row in ranks['watched_performers']], [self.actor])
+        self.assertEqual(ranks['watched_performers'][0]['play_count'], 13)
+        self.assertEqual([row['asset_id'] for row in ranks['watched_scenes']], [2, 1, 6, 3])
+        self.assertAlmostEqual(ranks['rated_performers'][0]['average_stars'], 11 / 3)
+        self.assertEqual(ranks['rated_performers'][0]['rated_count'], 3)
+        self.assertEqual(ranks['browser_performers'], [{'entity_id': self.actor}])
+        self.assertEqual(self.view(genders='none')['rankings']['watched_performers'], [])
+        self.assertEqual(len(self.view()['rankings']['watched_performers']), 2)
+
+    def test_traits_use_manual_values_and_count_each_scene_once(self):
+        view = self.view()
+        traits = {(row['dimension'], row['name']): row for row in view['tastes']['actors']}
+        self.assertEqual(traits['族裔', 'WHITE']['peach_items'], 4)
+        self.assertEqual(traits['眼睛颜色', 'GREEN']['peach_items'], 4)
+        self.assertEqual(traits['眼睛颜色', 'BLUE']['peach_items'], 1)
+        self.assertEqual(view['tastes']['scenes'][0]['peach_items'], 4)
+        male = self.view(genders='MALE')
+        self.assertEqual([row['entity_id'] for row in male['rankings']['rated_performers']], [self.other])
+        self.assertNotIn('GREEN', [row['name'] for row in male['tastes']['actors']])
+
+    def test_time_window_applies_to_ratings_views_and_tastes(self):
+        with self.database.write_transaction() as connection:
+            connection.execute("UPDATE asset SET last_played='2027-01-15T00:00:00+00:00' WHERE id=1")
+            connection.execute("UPDATE asset SET last_played='2023-01-15T00:00:00+00:00' WHERE id=6")
+        view = self.view(since='2026-01-01T00:00:00+00:00')
+        actor = next(row for row in view['rankings']['rated_performers'] if row['entity_id'] == self.actor)
+        self.assertEqual(actor['rated_count'], 2)
+        self.assertEqual(view['rankings']['watched_scenes'][0]['play_count'], 7)
+        self.assertEqual(view['tastes']['scenes'][0]['peach_items'], 3)
+        with self.assertRaises(ValueError):
+            self.view(genders='invalid')
+
+    def test_taste_columns_are_limited_to_ten_dimensions(self):
+        with self.database.write_transaction() as connection:
+            for index in range(12):
+                upsert_asset_entity(connection, kind='tag', name=f'Tag {index}', asset_id=1, role='tag', source='test')
+            for index, eid in enumerate((self.actor, self.other)):
+                values = {key: f'Value {index}' for key in ('ethnicity', 'eye_color', 'hair_color', 'nationality', 'measurements', 'breast_type')}
+                values['height'] = 170 + index
+                connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({'stashdb_profile': values}), eid))
+        view = self.view()
+        self.assertEqual(len(view['tastes']['actors']), 10)
+        self.assertEqual(len(view['tastes']['scenes']), 10)
+        self.assertEqual(self.view(genders='none')['tastes']['actors'], [])

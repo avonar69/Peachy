@@ -17,6 +17,13 @@ import type { BarRow } from '../charts/bar-card';
 import type { ActivityCounts } from '../charts/heat';
 import { queryClient } from '../query';
 import { playedFor } from '../stats/stats';
+import { actorGenderSelection } from '../../actor-genders';
+
+export const TASTE_GENDER_KEY = 'peach.taste-follow-actor-genders.v1';
+export function followsActorGenders(): boolean {
+  try { return localStorage.getItem(TASTE_GENDER_KEY) !== 'off' } catch { return true }
+}
+export const tasteGenderFilter = () => followsActorGenders() ? actorGenderSelection() : 'all';
 
 export const TASTE_URL = '/api/taste';
 export const TASTE_REFRESH_URL = '/api/taste/refresh';
@@ -24,7 +31,11 @@ export const TASTE_IMPORT_URL = '/api/taste/import';
 export const TASTE_SOURCE_URL = '/api/taste/source';
 
 /** 一份 dashboard 的键，带分析范围。 */
-export const tasteKey = (window: string) => ['taste', window] as const;
+export const tasteKey = (window: string, genders = tasteGenderFilter()) => ['taste', window, genders] as const;
+export function storeTasteDashboard(window: string, dashboard: TasteData): void {
+  queryClient.setQueryData(tasteKey(window, 'all'), dashboard);
+  void queryClient.invalidateQueries({ queryKey: ['taste', window], predicate: query => query.queryKey[2] !== 'all' });
+}
 /** 读取浏览记录那一趟后台任务。 */
 export const TASTE_REFRESH_KEY = ['taste', 'refresh'] as const;
 
@@ -53,6 +64,13 @@ export interface RankRow {
   avatar_stand_in?: boolean;
   representative_asset_id?: number | null;
   source_domain?: string | null;
+  asset_id?: number;
+  play_count?: number | null;
+  average_stars?: number;
+  rated_count?: number;
+  thumbs_up?: number;
+  thumbs_down?: number;
+  dimension?: string;
 }
 
 /** 按维度聚合的名次。名字与 `taste_history.build_taste_dashboard` 对齐。 */
@@ -67,6 +85,11 @@ export interface TasteRankings {
   peach_performers?: RankRow[];
   peach_studios?: RankRow[];
   peach_series?: RankRow[];
+  watched_performers?: RankRow[];
+  watched_studios?: RankRow[];
+  watched_scenes?: RankRow[];
+  rated_performers?: RankRow[];
+  rated_studios?: RankRow[];
 }
 
 export interface TasteSummary {
@@ -102,6 +125,7 @@ export interface CreatorFlow { source: string; target: string; value: number }
 
 /** `/api/taste` 的响应。字段与 `web_stats.q_taste` 对齐。 */
 export interface TasteData {
+  tastes?: { actors: RankRow[]; scenes: RankRow[] };
   browsers?: BrowserSource[];
   summary?: TasteSummary;
   coverage?: TasteCoverage;
@@ -141,8 +165,8 @@ export interface TasteJob {
   warnings?: string[];
 }
 
-export const fetchTaste = (window: string, signal?: AbortSignal) =>
-  apiGet<TasteData>(`${TASTE_URL}?window=${window}`, signal);
+export const fetchTaste = (window: string, signal?: AbortSignal, genders = tasteGenderFilter()) =>
+  apiGet<TasteData>(`${TASTE_URL}?window=${window}${genders === 'all' ? '' : `&genders=${encodeURIComponent(genders)}`}`, signal);
 
 export const fetchTasteJob = (signal?: AbortSignal) =>
   apiGet<TasteJob>(TASTE_REFRESH_URL, signal);
@@ -218,6 +242,8 @@ export const rankStrength = (row: RankRow): number =>
 
 /** 一行名次底下那句补充。两侧都有证据时并排显示，只有一侧就读那一侧的数。 */
 export function rankDetail(row: RankRow): string {
+  if (row.average_stars != null) return `${Number(row.average_stars.toFixed(2))} / 5 · ${row.rated_count || 0}`;
+  if (row.play_count != null) return `${row.play_count.toLocaleString()} 次播放`;
   if (row.web_visits == null && !row.web_bookmarks) return Number(row.score || row.visits || 0).toLocaleString();
   const parts: string[] = [];
   const bookmarks = Number(row.web_bookmarks || 0);

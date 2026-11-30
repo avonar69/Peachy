@@ -248,8 +248,9 @@ def _get_search_history(contract, args):
 
 def _get_taste(contract, args):
     window = str(args.get("window") or "all")
+    genders = str(args.get('genders') or 'all')
     return contract.cached_until_changed(
-        f"taste:{window}", lambda: q_taste(contract, {"window": window}),
+        f"taste:{window}:{genders}", lambda: q_taste(contract, {"window": window, "genders": genders}),
         *taste_inputs(contract, window))
 
 

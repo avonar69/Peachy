@@ -19,7 +19,7 @@ import {
   RiEyeLine, RiHistoryLine, RiPriceTag3Line, RiSearchLine, RiThumbDownLine,
   RiThumbUpLine, RiUploadLine, RiBookmarkLine,
 } from '@remixicon/react';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Popover, Tab, TabPanel, Tabs } from 'react-aria-components';
 import { MenuDialog as Dialog } from '../components/menu-dialog';
 
@@ -32,6 +32,7 @@ import {
   MENU_ITEM, MENU_ITEM_INTERACTIVE, MENU_POPOVER_SURFACE,
 } from '@/components/base/dropdown/menu-styles';
 import { Select, SelectItem } from '@/components/base/select/select';
+import { Switch } from '@/components/base/switch/switch';
 import { cx } from '@/utils/cx';
 
 import { errorMessage } from '../../api';
@@ -47,6 +48,7 @@ import { Page } from '../components/page';
 import { Progress } from '../components/progress';
 import { SEGMENT, SEGMENTED_TRACK, SegmentedTabList as TabList } from '../components/segmented';
 import { StatCard, statCardClass, STAT_STRIP } from '../components/stat-card';
+import { SceneFeedbackSummary } from '../components/scene-feedback-summary';
 import { queryClient } from '../query';
 import { Disclosure } from '../settings/section';
 import { busyProps } from '../settings/use-action';
@@ -57,7 +59,9 @@ import {
   DEFAULT_WINDOW, fetchTaste, fetchTasteJob, historySpan, IDLE_POLL_MS, importTasteExport, radarRows,
   rankDetail, rankShares, removeTasteSource, startTasteRefresh, tasteDate, tasteDimensions, tasteHours,
   tasteKey, TASTE_REFRESH_KEY, TASTE_WINDOWS, type RankRow, type TasteData, type TasteJob,
+  followsActorGenders, TASTE_GENDER_KEY, storeTasteDashboard,
 } from './taste';
+import { actorGenderSelection } from '../../actor-genders';
 
 /** 收起时露这么多条名次。二十条一次铺开会把下面几块整个顶到屏外。 */
 const RANK_PREVIEW = 10;
@@ -70,7 +74,6 @@ const TILE = 'rounded-xl bg-background-primary-default p-3';
 /* 中文正文写成常量：JSX 里换行的文字会在接缝处多出一个空格，中文句子里看得见。 */
 const REFRESH_TITLE = '读取运行 Peach 的这台电脑上的浏览历史与书签';
 const NO_SOURCE_HINT = '导入或读取浏览记录后，这里会列出已采集设备。';
-const NO_LEAD_HINT = '馆藏里暂时没有对得上浏览信号的标签。';
 const NO_CATEGORY_HINT = '采集浏览记录后，这里会显示聚合后的口味证据。';
 const GAP_HINT = '这些词在浏览记录中出现，但 Peach 观看记录还没有对应证据';
 const NO_BROWSER_TAG_HINT = '采集浏览记录后，这里会列出浏览过的标签。';
@@ -131,10 +134,11 @@ interface RankListProps {
   visual: 'entity' | 'domain' | 'creator' | 'none';
   empty: string;
   onSignal: TasteProps['onSignal'];
+  navigate?: TasteProps['navigate'];
 }
 
 /** 一榜名次。点得动的那些是按钮，其余是行——馆藏里没有对应条目时点进去只会是一张空页。 */
-function RankList({ rows, kind, visual, empty, onSignal }: RankListProps) {
+function RankList({ rows, kind, visual, empty, onSignal, navigate }: RankListProps) {
   if (!rows.length) {
     return <EmptyState shell="plain" icon={RiSearchLine} title="暂无足够证据">{empty}</EmptyState>;
   }
@@ -172,7 +176,9 @@ function RankList({ rows, kind, visual, empty, onSignal }: RankListProps) {
                   )} /> : null}
               <span className="flex min-w-0 grow flex-col gap-0.5">
                 <b className="min-w-0 text-body-medium break-words text-text-primary">{row.name}</b>
-                <small className="text-caption-1-regular text-text-secondary">{rankDetail(row)}</small>
+                {row.average_stars != null ? <SceneFeedbackSummary value={{ average_stars: row.average_stars,
+                  rated_count: row.rated_count || 0, thumbs_up: row.thumbs_up || 0, thumbs_down: row.thumbs_down || 0 }} />
+                  : <small className="text-caption-1-regular text-text-secondary">{rankDetail(row)}</small>}
               </span>
               {clickable ? <RiArrowRightSLine aria-hidden className="size-4 shrink-0 text-text-tertiary" /> : null}
             </>
@@ -186,7 +192,10 @@ function RankList({ rows, kind, visual, empty, onSignal }: RankListProps) {
                     className={`${shape} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring`}>
                     {body}
                   </button>
-                : <div className={shape}>{body}</div>}
+                : row.asset_id ? <a href={`/assets/${row.asset_id}`} className={shape}
+                    onClick={(event) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && navigate) {
+                      event.preventDefault(); navigate(`/assets/${row.asset_id}`);
+                    } }}>{body}</a> : <div className={shape}>{body}</div>}
             </li>
           );
         })}
@@ -196,23 +205,23 @@ function RankList({ rows, kind, visual, empty, onSignal }: RankListProps) {
 
 /** 一侧证据的维度面板。页签走 React Aria，切的是同一块地方的几层名次。 */
 function DimensionPanels(
-  { label, panels, onSignal }:
+  { label, panels, onSignal, navigate }:
   {
     label: string;
     panels: { id: string; name: string; props: Omit<RankListProps, 'onSignal'> }[];
-  } & Pick<TasteProps, 'onSignal'>,
+  } & Pick<TasteProps, 'onSignal'> & Partial<Pick<TasteProps, 'navigate'>>,
 ) {
   return (
     /* 旧 `.insightpanel`：一张 16px 的填充卡，页签是卡内顶上那条分段控件。 */
     <Tabs className={`${cardClass({ padding: 'none' })} flex flex-col`}>
       <div className="px-4 pt-3">
-        <TabList aria-label={label} className={SEGMENTED_TRACK}>
+        <TabList aria-label={label} className={`${SEGMENTED_TRACK} max-w-full flex-wrap`}>
           {panels.map((panel) => <Tab key={panel.id} id={panel.id} className={SEGMENT}>{panel.name}</Tab>)}
         </TabList>
       </div>
       {panels.map((panel) => (
         <TabPanel key={panel.id} id={panel.id} className="px-4 pt-3.5 pb-4">
-          <RankList {...panel.props} onSignal={onSignal} />
+          <RankList {...panel.props} onSignal={onSignal} navigate={navigate} />
         </TabPanel>
       ))}
     </Tabs>
@@ -222,8 +231,7 @@ function DimensionPanels(
 /** 口味总结：一句结论、几条要点，加上点进去就能做的事。 */
 function AnalysisCard({ data, onSignal, navigate }:
 { data: TasteData } & Pick<TasteProps, 'onSignal' | 'navigate'>) {
-  const analysis = data.analysis;
-  if (!analysis?.headline) return null;
+  const analysis = data.analysis || {};
   const confidence = analysis.confidence || {};
   const leads = [
     ...(analysis.explore || []).map((item) => (
@@ -232,19 +240,42 @@ function AnalysisCard({ data, onSignal, navigate }:
       { key: `route:${item.route}`, title: item.title, detail: item.detail, act: () => navigate(item.route) })),
   ];
   return (
-    <section className={CARD} aria-label="口味总结">
+    <section className={CARD} aria-label="口味画像">
       <header className="flex flex-col gap-2">
-        <h3 className="text-title-2-medium text-text-primary">口味总结</h3>
+        <h3 className="text-title-2-medium text-text-primary">口味画像</h3>
         {/* 结论句是这张卡的主角：旧 `.tasteleads .tastelede p` 是 20/30 的主文字色，比正文
             大一档、限宽 64ch。「有多少把握」是它的注脚，旧版就是一句灰字配一枚 8px 圆点。 */}
-        <p className="max-w-prose text-title-2-regular wrap-anywhere text-text-primary">{analysis.headline}</p>
-        <p className="flex flex-wrap items-center gap-2 text-body-2-regular text-text-secondary">
+        <p className="max-w-prose text-title-2-regular wrap-anywhere text-text-primary">{analysis.headline || '你的偏好，一眼看见'}</p>
+        {confidence.label ? <p className="flex flex-wrap items-center gap-2 text-body-2-regular text-text-secondary">
           <i aria-hidden className={`size-2 shrink-0 rounded-full ${confidence.level === 'high'
             ? 'bg-status-lime-text'
             : confidence.level === 'medium' ? 'bg-status-yellow-text' : 'bg-text-tertiary'}`} />
           <span className="min-w-0 wrap-anywhere">{confidence.label || '仍在学习'}</span>
-        </p>
+        </p> : null}
       </header>
+      <div className="inline-grid w-full min-w-0 gap-5 md:grid-cols-2">
+        {(['actors', 'scenes'] as const).map((kind) => <section key={kind} className={`${TILE} min-w-0`} aria-label={kind === 'actors' ? '演员口味' : '场景口味'}>
+          <h4 className="mb-3 flex items-center gap-2 text-body-medium text-text-primary">
+            {kind === 'actors' ? <RiEyeLine aria-hidden className="size-5" /> : <RiPriceTag3Line aria-hidden className="size-5" />}
+            {kind === 'actors' ? '演员' : '场景'}<span className="ml-auto text-caption-1-regular text-text-secondary">Top 10</span>
+          </h4>
+          {data.tastes?.[kind]?.length ? <ol className="flex flex-col gap-3">
+            {data.tastes[kind].slice(0, 10).map((row, index) => <li key={`${row.dimension || ''}:${row.name}`} className="flex min-w-0 items-center gap-3">
+              <span className="w-5 shrink-0 text-title-2-medium tabular-nums text-text-tertiary">{index + 1}</span>
+              <div className="flex min-w-0 grow flex-col gap-1">
+                <div className="flex min-w-0 items-baseline justify-between gap-2">
+                  {kind === 'scenes' ? <button type="button" className="min-w-0 cursor-pointer text-left text-body-2-medium break-words text-text-primary hover:underline"
+                    onClick={() => onSignal('tag', row.name)}>{row.name}</button>
+                    : <span className="min-w-0 text-body-2-medium break-words text-text-primary">{row.name}</span>}
+                  <span className="shrink-0 text-caption-1-regular text-text-secondary">{row.peach_items} 个场景</span>
+                </div>
+                {row.dimension ? <small className="text-caption-1-regular text-text-secondary">{row.dimension}</small> : null}
+                <Progress label={row.name} value={row.score || 0} max={Math.max(1, data.tastes?.[kind]?.[0]?.score || 0)} />
+              </div>
+            </li>)}
+          </ol> : <EmptyState shell="plain" icon={RiCompassLine} title="仍在发现你的口味">{kind === 'actors' ? '观看并完善演员资料，发现喜欢的特征。' : NO_PEACH_TAG_HINT}</EmptyState>}
+        </section>)}
+      </div>
       {analysis.points?.length ? (
         <div className="inline-grid w-full gap-3 sm:grid-cols-2">
           {analysis.points.map((point) => (
@@ -268,7 +299,7 @@ function AnalysisCard({ data, onSignal, navigate }:
             </button>
           ))}
         </div>
-      ) : <EmptyState shell="plain" icon={RiSearchLine} title="还没有可探索的入口">{NO_LEAD_HINT}</EmptyState>}
+      ) : null}
     </section>
   );
 }
@@ -356,7 +387,7 @@ function SourceList(
     mutationFn: (sourceKey: string) => removeTasteSource(sourceKey, range),
     onSuccess: (result) => {
       // 服务端连这一范围的新 dashboard 一起回，换进缓存即可，不为一次移除把整页重取一遍。
-      queryClient.setQueryData(tasteKey(range), result.dashboard);
+      storeTasteDashboard(range, result.dashboard);
       toast('已移除口味数据源');
     },
   });
@@ -399,16 +430,18 @@ function SourceList(
 export function TastePage(props: TasteProps) {
   const { onSignal, navigate, toast, onboarding } = props;
   const [range, setRange] = useState(DEFAULT_WINDOW);
-  const [evidence, setEvidence] = useState('browser');
+  const [evidence, setEvidence] = useState(onboarding ? 'browser' : 'peach');
+  const [followGenders, setFollowGenders] = useState(followsActorGenders);
+  const genders = followGenders ? actorGenderSelection() : 'all';
   const file = useRef<HTMLInputElement>(null);
   const bookmarkFile = useRef<HTMLInputElement>(null);
 
   const taste = useQuery({
-    queryKey: tasteKey(range),
-    queryFn: ({ signal }) => fetchTaste(range, signal),
+    queryKey: tasteKey(range, genders),
+    queryFn: ({ signal }) => fetchTaste(range, signal, genders),
     /* 换范围时留住上一份：这一屏的结构不变，只有数在变。退回骨架就是把已经读到的东西
        收走再放回来，而服务端那一层缓存多半立刻就回来了。 */
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => query?.queryKey[2] === genders ? previous : undefined,
   });
   const { job, running, outcome, start: refresh } = useBackgroundJob<TasteJob>({
     queryKey: TASTE_REFRESH_KEY,
@@ -429,7 +462,7 @@ export function TastePage(props: TasteProps) {
          这个窗口里，留在原范围上会看见一份没有任何变化的结果。先把它换进缓存再切范围，
          顺序反过来的话切过去那一刻「全部时间」还是空的，页面会为它多发一趟请求，
          回来的那一份又把刚换进去的这一份盖掉。 */
-      queryClient.setQueryData(tasteKey('all'), result.dashboard);
+      storeTasteDashboard('all', result.dashboard);
       setRange('all');
       toast('已导入口味数据');
     },
@@ -450,6 +483,7 @@ export function TastePage(props: TasteProps) {
 
   const data = taste.data;
   if (!data) {
+    if (taste.isPending) return <Page><div aria-busy="true" role="status" data-skeleton="">正在读取偏好</div></Page>;
     return (
       <Page>
         <Note tone="error" title="口味分析读取失败">
@@ -479,8 +513,9 @@ export function TastePage(props: TasteProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* 旧 `.insightswitch`：证据来源是两个互斥视图，形态是分段控件不是两枚裸按钮。 */}
           <TabList aria-label="口味证据来源" className={SEGMENTED_TRACK}>
-            <Tab id="browser" className={SEGMENT}>浏览器记录</Tab>
             <Tab id="peach" className={SEGMENT}>Peach 内部</Tab>
+            <Tab id="browser" className={SEGMENT}>浏览器记录</Tab>
+            <Tab id="rated" className={SEGMENT}>评分排行</Tab>
           </TabList>
           <div className="flex flex-wrap items-center gap-2">
             <Select aria-label="分析范围" selectedKey={range}
@@ -497,8 +532,12 @@ export function TastePage(props: TasteProps) {
               data-bookmark-import onChange={pickFile} />
           </div>
         </div>
-        <HistoryGuide onboarding={onboarding}
-          done={!!(summary.history_sources || data.updated_at)} />
+        <Switch isSelected={followGenders} onChange={(value) => {
+          setFollowGenders(value);
+          try { localStorage.setItem(TASTE_GENDER_KEY, value ? 'on' : 'off') } catch { /* 受限存储保留本页选择。 */ }
+        }}>跟随演员页面的性别筛选</Switch>
+        {evidence === 'browser' ? <HistoryGuide onboarding={onboarding}
+          done={!!(summary.history_sources || data.updated_at)} /> : null}
         {/* 这一趟在后台跑，关掉页面还在继续，所以状态留在页面上而不是只让按钮转一下。 */}
         <div aria-live="polite" className="flex flex-col gap-3 empty:hidden">
           {running ? <TaskProgress label={job?.message || '正在读取浏览记录并更新口味分析'}
@@ -572,16 +611,25 @@ export function TastePage(props: TasteProps) {
               <CoverageMetric term="有身份" value={identified} rest={coverage.unidentified || 0} />
             </div>
           </section>
-          <DimensionPanels label="Peach 口味维度" onSignal={onSignal}
+          <h3 className="text-title-2-medium text-text-primary">最多观看</h3>
+          <DimensionPanels label="Peach 口味维度" onSignal={onSignal} navigate={navigate}
             panels={[
               { id: 'tags', name: '标签', props: { rows: rank.peach_tags || [], kind: 'tag', visual: 'none', empty: NO_PEACH_TAG_HINT } },
               { id: 'creators', name: '创作者', props: { rows: rank.peach_creators || [], kind: 'creator', visual: 'creator', empty: NO_PEACH_CREATOR_HINT } },
-              { id: 'performers', name: '女优', props: { rows: rank.peach_performers || [], kind: 'performer', visual: 'entity', empty: NO_PEACH_PERFORMER_HINT } },
+              { id: 'performers', name: '演员', props: { rows: rank.watched_performers || [], kind: 'performer', visual: 'entity', empty: NO_PEACH_PERFORMER_HINT } },
+              { id: 'studios', name: '厂牌', props: { rows: rank.watched_studios || [], kind: 'studio', visual: 'entity', empty: '观看场景后，这里会列出对应的厂牌。' } },
+              { id: 'scenes', name: '场景', props: { rows: rank.watched_scenes || [], kind: '', visual: 'none', empty: '观看场景后，这里会列出最多播放的场景。' } },
             ]} />
+        </TabPanel>
+        <TabPanel id="rated" className="flex flex-col gap-5">
+          <DimensionPanels label="最高评分" onSignal={onSignal} panels={[
+            { id: 'performers', name: '演员', props: { rows: rank.rated_performers || [], kind: 'performer', visual: 'entity', empty: '评价场景后，这里会列出演员的平均评分。' } },
+            { id: 'studios', name: '厂牌', props: { rows: rank.rated_studios || [], kind: 'studio', visual: 'entity', empty: '评价场景后，这里会列出厂牌的平均评分。' } },
+          ]} />
         </TabPanel>
       </Tabs>
       <AnalysisCard data={data} onSignal={onSignal} navigate={navigate} />
-      <SourceList sources={data.sources || []} browsers={data.browsers || []} window={range} toast={toast} />
+      {evidence === 'browser' ? <SourceList sources={data.sources || []} browsers={data.browsers || []} window={range} toast={toast} /> : null}
     </Page>
   );
 }
