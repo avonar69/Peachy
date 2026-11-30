@@ -1291,7 +1291,7 @@ def _linked_history_evidence(history_store, ledger_connection, since, history, g
     accounts, _ = identity_context(ledger_connection)
     cached = _history_rows(history_store) if history_store.is_file() else None
     if cached:
-        index = IdentityIndex(ledger_connection)
+        index = IdentityIndex(ledger_connection, excluded_performers=excluded)
         matcher = index.title_matcher()
         rows = [(*row, False) for row in cached.identity_visits]
         rows.extend((*row, True) for row in cached.bookmarks)

@@ -8,6 +8,7 @@ from peach.entities import upsert_asset_entity
 from peach.migrations import upgrade
 from peach.repository import LedgerDatabase
 from peach.web_taste_library import enrich
+from peach.taste_history import build_taste_dashboard, import_history_exports
 
 
 class TasteLibraryTests(unittest.TestCase):
@@ -88,3 +89,20 @@ class TasteLibraryTests(unittest.TestCase):
         self.assertEqual(len(view['tastes']['actors']), 10)
         self.assertEqual(len(view['tastes']['scenes']), 10)
         self.assertEqual(self.view(genders='none')['tastes']['actors'], [])
+
+    def test_browser_actor_signals_follow_the_selected_gender(self):
+        with self.database.write_transaction() as connection:
+            connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({
+                'gender': 'male', 'stashdb_profile': {'gender': 'MALE'}}), self.other))
+        exported = self.root / 'history.json'
+        exported.write_text(json.dumps([{'url': 'https://onlyfans.com/demo_actor', 'dt': 1800000000,
+            'metadata': {'title': 'Actor B interview', 'description': None, 'preview_image': None, 'duration': None}}]), encoding='utf-8')
+        store = self.root / 'history.sqlite'
+        import_history_exports([exported], store, host='test')
+        with self.database.read_connection() as connection:
+            male = build_taste_dashboard(store, connection, genders='MALE')
+            female = build_taste_dashboard(store, connection, genders='FEMALE')
+            all_actors = build_taste_dashboard(store, connection, genders='all')
+        self.assertEqual([row['name'] for row in male['rankings']['browser_performers']], ['Actor B'])
+        self.assertEqual(female['rankings']['browser_performers'], [])
+        self.assertEqual([row['name'] for row in all_actors['rankings']['browser_performers']], ['Actor B'])
