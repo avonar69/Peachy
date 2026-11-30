@@ -267,7 +267,7 @@ function AnalysisCard({ data, onSignal, navigate }:
                   {kind === 'scenes' ? <button type="button" className="min-w-0 cursor-pointer text-left text-body-2-medium break-words text-text-primary hover:underline"
                     onClick={() => onSignal('tag', row.name)}>{row.name}</button>
                     : <span className="min-w-0 text-body-2-medium break-words text-text-primary">{row.name}</span>}
-                  <span className="shrink-0 text-caption-1-regular text-text-secondary">{row.peach_items} 个场景</span>
+                  <span className="shrink-0 text-caption-1-regular text-text-secondary">{`${row.peach_items || 0} 个场景`}</span>
                 </div>
                 {row.dimension ? <small className="text-caption-1-regular text-text-secondary">{row.dimension}</small> : null}
                 <Progress label={row.name} value={row.score || 0} max={Math.max(1, data.tastes?.[kind]?.[0]?.score || 0)} />

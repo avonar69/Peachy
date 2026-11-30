@@ -59,6 +59,17 @@ describe('内部偏好与口味', () => {
       await page.screenshot({ path: `../build/taste-interior-${viewport.name}.png`, fullPage: true });
       await page.reload(); await settle(page);
       assert.equal(await toggle.isChecked(), false);
+      await page.evaluate(() => localStorage.setItem('peach.language', 'en'));
+      await page.reload(); await settle(page);
+      await page.getByRole('heading', { name: 'Taste', exact: true }).waitFor();
+      const englishActors = page.getByRole('region', { name: 'Actor tastes', exact: true });
+      const englishScenes = page.getByRole('region', { name: 'Scene tastes', exact: true });
+      assert.match(await englishActors.innerText(), /Eye color/);
+      assert.match(await englishActors.innerText(), /3 scenes/);
+      assert.match(await englishScenes.innerText(), /2 scenes/);
+      assert.doesNotMatch(await englishActors.innerText(), /[\u3400-\u9fff]/);
+      assert.doesNotMatch(await englishScenes.innerText(), /[\u3400-\u9fff]/);
+      await page.screenshot({ path: `../build/taste-interior-en-${viewport.name}.png`, fullPage: true });
       assert.deepEqual(problems, []);
     } finally { await page.context().close(); }
   });

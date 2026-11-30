@@ -4,6 +4,15 @@ import { jsx } from '../src/i18n/jsx-runtime';
 
 afterEach(() => localStorage.removeItem('peach.language'));
 describe('interface localization', () => {
+  it('口味资料维度与场景数量使用英文', () => {
+    localStorage.setItem('peach.language', 'en');
+    for (const [source, label] of [['族裔', 'Ethnicity'], ['眼睛颜色', 'Eye color'], ['发色', 'Hair color'],
+      ['国籍', 'Nationality'], ['三围', 'Measurements'], ['胸部类型', 'Breast type'], ['身高', 'Height']]) {
+      expect(translate(source!)).toBe(label);
+    }
+    expect(translate('3 个场景')).toBe('3 scenes');
+    expect(translate('口味画像')).toBe('Taste');
+  });
   it('演员总数表示出演人数并保留中文共演说明', () => {
     for (const [language, expected] of [['en', '(3 actors)'], ['vi', '(3 diễn viên)'], ['zh-CN', '等 3 人']]) {
       localStorage.setItem('peach.language', language!);

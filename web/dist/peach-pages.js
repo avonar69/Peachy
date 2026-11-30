@@ -9094,6 +9094,13 @@ var p = /* @__PURE__ */ o(((e) => {
 })), x = /* @__PURE__ */ c(g(), 1), S = b(), C = {
 	"Peach 内部": "Peach Interior",
 	口味画像: "Taste",
+	族裔: "Ethnicity",
+	眼睛颜色: "Eye color",
+	发色: "Hair color",
+	国籍: "Nationality",
+	三围: "Measurements",
+	胸部类型: "Breast type",
+	身高: "Height",
 	场景: "Scenes",
 	跟随演员页面的性别筛选: "Follow the Actors gender filter",
 	最多观看: "Most watched",
