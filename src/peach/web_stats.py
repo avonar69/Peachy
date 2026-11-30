@@ -114,7 +114,7 @@ def q_taste(contract: WebContract, args=None):
             since=_taste_since(window),
             genders=str(args.get('genders') or 'all'),
         )
-        from .taste_library import enrich
+        from .web_taste_library import enrich
         enrich(connection, payload, genders=str(args.get('genders') or 'all'), since=_taste_since(window))
     # 取图可用性在库连接之外判：它读的是头像目录的索引，不是账本。
     _attach_taste_face_availability(contract, payload.get("rankings") or {})

@@ -89,6 +89,7 @@ export async function openTaste(browser: Browser, viewport: typeof DESKTOP): Pro
     await route.fulfill({ json: { ...json, rankings: { ...json.rankings,
       browser_categories: TASTE_CATEGORIES,
       peach_performers: [face(901, '演示女优')],
+      watched_performers: [face(901, '演示女优')],
       peach_creators: [face(902, '演示创作者')],
     } } });
   });
@@ -101,6 +102,7 @@ export async function openTaste(browser: Browser, viewport: typeof DESKTOP): Pro
   await expectBody(opened.page, '/taste', [
     opened.page.locator('#stats').getByRole('tab', { name: '浏览器记录', exact: true }),
   ]);
+  await opened.page.getByRole('tab', { name: '浏览器记录', exact: true }).click();
   return opened;
 }
 

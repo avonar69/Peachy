@@ -7,7 +7,7 @@ from pathlib import Path
 from peach.entities import upsert_asset_entity
 from peach.migrations import upgrade
 from peach.repository import LedgerDatabase
-from peach.taste_library import enrich
+from peach.web_taste_library import enrich
 
 
 class TasteLibraryTests(unittest.TestCase):

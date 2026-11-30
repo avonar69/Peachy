@@ -1,4 +1,4 @@
-"""内部偏好的观看榜、评分榜与演员资料维度，只读取馆藏。"""
+"""内部偏好接口的观看榜、评分榜与演员资料维度，只读取馆藏。"""
 from collections import Counter, defaultdict
 from datetime import datetime
 
