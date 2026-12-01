@@ -8,6 +8,25 @@
 
 Peachy is an independent fork of [Peach](https://github.com/peach-mitao/peach), retaining its AGPL-3.0-or-later license and original attribution. This repository’s `master` publishes the custom features below. New upstream changes are reviewed in a separate compatibility PR before inclusion in a release.
 
+## Peachy compared with upstream Peach
+
+Reviewed on December 1, 2026 against upstream [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0), including the v0.60.0–v0.63.0 release notes and the v0.64.0 source. Upstream labels these releases as pre-releases. Peachy follows its own release sequence; its version number does not imply the same upstream base. This is a feature comparison, not a claim that every upstream change is included.
+
+| Area | Original Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| Core library and following | Local/cloud library, player, metadata, creator follows and Taste | Shares this foundation, with the custom additions below |
+| Western metadata | StashDB and ThePornDB metadata/cover support, introduced in v0.61.0 | Extended StashDB confidence review, optional OSHASH, folder actor hints, saved-score quick matching and targeted resync |
+| Actor identities | Catalog profile editing, aliases and artwork | StashDB URL/site-link sync, shared actor editing, duplicate-identity merge entry and backed-up merge workflows |
+| Folder organization | Folder scans, catalog creation and video assignment by search or folder | Persistent studio/series/actor rules, actor names from subfolders, cross-page selection and queued bulk edits |
+| RSS and download clients | Creator connectors and cloud downloads; qBittorrent tracking/import added in v0.62.0 | Custom RSS/Atom history, image previews, feed selection/pagination, debrid queues, SABnzbd, NZBGet and SABconnect++ links |
+| Taste and statistics | Viewing-history Taste analysis | Dedicated sidebar pages, weighted Rated rankings, gender-aware actor traits, all-library tag statistics and remembered time ranges |
+| Favorites and navigation | Library favorites and standard entity browsing | Favorites page with actor portraits and orgasm-count scene ordering; optional actor popup and native tab/context-menu links |
+| Seek previews and scans | Playback previews and library scanning | Per-folder scan switches/timers and targeted new-video timeline jobs with configurable interval/speed/hardware decoding |
+| Recent upstream features | AI library assistant, file browser, notification center, signed differential updates and customizable toolbar | Not included as a complete v0.64.0 upgrade; upstream integration requires separate compatibility review |
+| Desktop packages | Windows x64, Intel macOS and Apple Silicon macOS | Windows x64 and Intel macOS; internal Peach names remain for installation compatibility |
+
+Sources: [upstream releases](https://github.com/peach-mitao/peach/releases), [versioned upstream source](https://github.com/peach-mitao/peach/tree/v0.64.0). A feature omitted from this table is not evidence that either project lacks it.
+
 ## Peachy features
 
 Thumbnail view and list view share a sort dropdown and direction control. Actor names in cards and list rows open the actor's profile.

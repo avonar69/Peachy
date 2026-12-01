@@ -10,6 +10,25 @@
 
 Peachy is an independent fork of [Peach](https://github.com/peach-mitao/peach), retaining its AGPL-3.0-or-later license and original attribution. This repository’s `master` publishes the custom features below. New upstream changes are reviewed in a separate compatibility PR before inclusion in a release.
 
+## Peachy compared with upstream Peach
+
+Reviewed on December 1, 2026 against upstream [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0), including the v0.60.0–v0.63.0 release notes and the v0.64.0 source. Upstream labels these releases as pre-releases. Peachy follows its own release sequence; its version number does not imply the same upstream base. This is a feature comparison, not a claim that every upstream change is included.
+
+| Area | Original Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| Core library and following | Local/cloud library, player, metadata, creator follows and Taste | Shares this foundation, with the custom additions below |
+| Western metadata | StashDB and ThePornDB metadata/cover support, introduced in v0.61.0 | Extended StashDB confidence review, optional OSHASH, folder actor hints, saved-score quick matching and targeted resync |
+| Actor identities | Catalog profile editing, aliases and artwork | StashDB URL/site-link sync, shared actor editing, duplicate-identity merge entry and backed-up merge workflows |
+| Folder organization | Folder scans, catalog creation and video assignment by search or folder | Persistent studio/series/actor rules, actor names from subfolders, cross-page selection and queued bulk edits |
+| RSS and download clients | Creator connectors and cloud downloads; qBittorrent tracking/import added in v0.62.0 | Custom RSS/Atom history, image previews, feed selection/pagination, debrid queues, SABnzbd, NZBGet and SABconnect++ links |
+| Taste and statistics | Viewing-history Taste analysis | Dedicated sidebar pages, weighted Rated rankings, gender-aware actor traits, all-library tag statistics and remembered time ranges |
+| Favorites and navigation | Library favorites and standard entity browsing | Favorites page with actor portraits and orgasm-count scene ordering; optional actor popup and native tab/context-menu links |
+| Seek previews and scans | Playback previews and library scanning | Per-folder scan switches/timers and targeted new-video timeline jobs with configurable interval/speed/hardware decoding |
+| Recent upstream features | AI library assistant, file browser, notification center, signed differential updates and customizable toolbar | Not included as a complete v0.64.0 upgrade; upstream integration requires separate compatibility review |
+| Desktop packages | Windows x64, Intel macOS and Apple Silicon macOS | Windows x64 and Intel macOS; internal Peach names remain for installation compatibility |
+
+Sources: [upstream releases](https://github.com/peach-mitao/peach/releases), [versioned upstream source](https://github.com/peach-mitao/peach/tree/v0.64.0). A feature omitted from this table is not evidence that either project lacks it.
+
 ## Peachy features
 
 Thumbnail view and list view share a sort dropdown and direction control. Actor names in cards and list rows open the actor's profile.
@@ -203,6 +222,25 @@ Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.co
 # 简体中文
 
 Peachy 是基于 [Peach](https://github.com/peach-mitao/peach) 的独立分支，保留原项目的 AGPL-3.0-or-later 许可证及作者归属。此仓库的 `master` 发布定制功能；最新上游代码通过独立兼容性 PR 评估，未合入的功能不属于当前发行版。
+
+## Peachy 与原版 Peach 对比
+
+核对日期为 2026 年 12 月 1 日，依据上游 [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0)、v0.60.0–v0.63.0 发行说明及 v0.64.0 源码。上游这些版本均标为预发布。Peachy 使用独立版本序列，版本号不代表相同的上游基线；此表描述功能范围，不表示已纳入全部上游更新。
+
+| 范围 | 原版 Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| 馆藏与关注基础 | 本地与云盘馆藏、播放器、资料、创作者关注和口味分析 | 保留共同基础，并提供下列定制能力 |
+| 欧美资料 | v0.61.0 引入 StashDB、ThePornDB 资料与封面支持 | 扩展 StashDB 置信度复核、可选 OSHASH、目录演员线索、缓存得分快速匹配及定向重同步 |
+| 演员身份 | 名册资料、别名和图片编辑 | StashDB 地址与站点链接同步、批量编辑、重复身份合并入口及带备份的合并流程 |
+| 目录整理 | 目录扫描、创建名册身份、按搜索或目录分配作品 | 持久化厂牌、系列与演员规则，子目录名作为演员，跨页全选及批量编辑排队 |
+| RSS 与下载 | 创作者连接器、云下载；v0.62.0 加入 qBittorrent 跟踪与导入 | 定制 RSS/Atom 历史、图片预览、订阅筛选与分页、debrid 队列、SABnzbd、NZBGet 和 SABconnect++ 链接 |
+| 口味与统计 | 基于观看历史的口味分析 | 独立侧栏入口、评分数量加权排行、性别筛选与演员特征、全馆藏标签统计及时间范围记忆 |
+| 收藏与浏览 | 馆藏收藏和实体浏览 | 收藏演员头像与高潮次数作品排行；可选演员弹窗及浏览器原生标签页、右键链接操作 |
+| 时间轴与扫描 | 播放预览和馆藏扫描 | 每目录扫描开关与定时、新视频定向缩略图任务，可配置间隔、速度及硬件解码 |
+| 上游近期能力 | AI 馆藏助手、文件浏览器、通知中心、签名差量更新及工具栏定制 | 当前并非完整 v0.64.0 升级，纳入上游能力需要独立兼容性评估 |
+| 桌面发行 | Windows x64、Intel macOS 与 Apple Silicon macOS | Windows x64 与 Intel macOS；保留部分 Peach 内部名称以兼容已有安装 |
+
+依据：[上游发行记录](https://github.com/peach-mitao/peach/releases)、[固定版本源码](https://github.com/peach-mitao/peach/tree/v0.64.0)。表中未列出某项功能，不代表任一项目不支持它。
 
 ## Peachy 功能
 
