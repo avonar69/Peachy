@@ -76,7 +76,7 @@ describe('管理页面容器与骨架', () => {
             const dimensions = document.querySelector('[role="tablist"][aria-label="统计维度"]');
             if (metrics && dimensions) frames.push({
               inventory: !!document.querySelector('[role="img"][aria-label="网盘与本地"]'),
-              ranking: !!document.querySelector('[role="tabpanel"][id$="tags"]'),
+              ranking: !!document.querySelector('[role="tabpanel"][id$="recent"]'),
               metricsY: metrics.getBoundingClientRect().y,
               dimensionsY: dimensions.getBoundingClientRect().y,
             });

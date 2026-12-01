@@ -134,6 +134,7 @@ describe('配置页等待态', () => {
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
             document.documentElement.classList.toggle('dark', dark);
           }, dark);
+          await settle(page);
           const colors = await nav.evaluate(node => {
             const selected = getComputedStyle(node.querySelector('[aria-selected=true]')!);
             const inactive = getComputedStyle(node.querySelector('[aria-selected=false]')!);
