@@ -100,7 +100,8 @@ describe('侧栏岛', () => {
       assert.equal(await page.locator('#drawer [data-nav="tags"]').getAttribute('data-dragging'), '', '被拖的那一项没有标出来');
       assert.equal(await page.locator('#drawer [data-nav="follow"]').getAttribute('data-drop'), 'before', '落点没有画在目标上沿');
       await page.mouse.up();
-      const moved = ['', 'tags', 'follow', 'jav', 'performers', 'studios', 'flagged', 'manage'];
+      const moved = ORDER.filter(key => key !== 'tags');
+      moved.splice(moved.indexOf('follow'), 0, 'tags');
       await page.waitForFunction((want) => JSON.stringify([...document.querySelectorAll('#drawer [data-sidebar-nav] [data-nav]')]
         .map((node) => node.getAttribute('data-nav'))) === want, JSON.stringify(moved), { timeout: 5_000 });
       const posts = server.posts.filter((post) => post.path === '/api/settings' && 'sidebarOrder' in post.body);
