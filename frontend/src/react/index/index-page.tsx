@@ -35,6 +35,7 @@ import { OnlineAuthors, PeopleGrid } from './index-people';
 import { TagAlphabet, TagCloud, TagDock, TagFilters, type TagEntry } from './index-tags';
 import { actorGenderSelection, saveActorGenders } from '../../actor-genders';
 import { ActorGenderFilter } from './actor-gender-filter';
+import { ActorSelection } from './actor-selection';
 
 /* 厂牌与事务所是两种实体，不是同一份数据的两种筛选：厂牌出片，事务所出人。所以这个开关切的
    是地址。场记板归厂牌，公文包归事务所，字形各说各的那一件事。 */
@@ -115,6 +116,8 @@ function IndexSearch({ label, value, onQuery }: { label: string; value: string; 
 type Item = IndexPerson | IndexTag | OnlineAuthor | OnlineTag;
 
 export function IndexPage(props: IndexProps) {
+  const [selectActors, setSelectActors] = useState(false);
+  const [selectedActors, setSelectedActors] = useState<ReadonlySet<number>>(new Set());
   const [genders, setGenders] = useState(actorGenderSelection);
   const [route, setRoute] = useState<IndexRoute>(() => indexRoute(
     { kind: props.kind, q: props.q, scope: props.scope, view: props.view, category: props.category },
@@ -127,6 +130,12 @@ export function IndexPage(props: IndexProps) {
   const title = INDEX_TITLES[kind];
   const onlineTags = kind === 'tags' && scope === 'online';
   const onlineAuthors = kind === 'performers' && scope === 'online';
+  useEffect(() => { setSelectedActors(new Set()); setSelectActors(false); }, [kind, scope, q, category, genders]);
+  const actorSelection = selectActors && kind === 'performers' && scope === 'local' ? {
+    picked: selectedActors, toggle: (id: number) => setSelectedActors(previous => {
+      const next = new Set(previous); if (!next.delete(id)) next.add(id); return next;
+    }),
+  } : undefined;
 
   /* 地址给的那一份被规范过（旧链接换了名册、认不出的分类回到全部）：用 replace 改写地址，
      标题、侧栏和历史记录都跟页面上真正显示的那一份走，后退也不会再落回旧地址。
@@ -228,7 +237,7 @@ export function IndexPage(props: IndexProps) {
     if (!items.length) return <IndexEmpty kind={kind} filtered={!!q || category !== 'all'}
       online={onlineTags || onlineAuthors} configurable={props.configurable} />;
     if (onlineAuthors) return <OnlineAuthors items={items as OnlineAuthor[]} layout={layout} props={props} />;
-    if (isPeople(kind)) return <PeopleGrid kind={kind} items={items as IndexPerson[]} layout={layout} props={props} />;
+    if (isPeople(kind)) return <PeopleGrid kind={kind} items={items as IndexPerson[]} layout={layout} props={props} selection={actorSelection} />;
     const actions = { online: onlineTags, picked, press: pressTag };
     return view === 'alphabet' ? <TagAlphabet groups={groups} actions={actions} /> : <TagCloud tags={tags} actions={actions} />;
   };
@@ -246,6 +255,10 @@ export function IndexPage(props: IndexProps) {
           </span>
         ) : null}
         {isPeople(kind) ? <LayoutSwitch kind={kind} layout={layout} onChange={changeLayout} /> : null}
+        {kind === 'performers' && scope === 'local' ? <>
+          <Button variant="secondary" aria-pressed={selectActors} onClick={() => { setSelectActors(!selectActors); setSelectedActors(new Set()); }}>Select actors</Button>
+          {selectActors ? <Button variant="secondary" onClick={() => setSelectedActors(new Set((items as IndexPerson[]).flatMap(item => item.entity_id ? [item.entity_id] : [])))}>Select all shown</Button> : null}
+        </> : null}
         {kind === 'performers' && scope === 'local' ? <ActorGenderFilter value={genders}
           onChange={keys => { setGenders(saveActorGenders(keys)); setPicked(new Set()) }} /> : null}
         <LibraryShortcuts kind={kind === 'tags' ? 'tag' : kind === 'studios' ? 'studio' : kind === 'agencies' ? 'agency' : kind === 'creators' ? 'creator' : 'performer'} />
@@ -279,6 +292,8 @@ export function IndexPage(props: IndexProps) {
             ?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />
       ) : null}
       <div data-index-body="">{body()}</div>
+      {actorSelection ? <ActorSelection items={items as IndexPerson[]} selected={selectedActors}
+        onClear={() => setSelectedActors(new Set())} onSaved={() => void result.refetch()} /> : null}
       {more ? (
         <div className="mt-5 flex justify-center">
           {/* 按下去到下一批画出来之间要有东西在动：这一段是一次网络往返加一屏头像，光把键按灰了

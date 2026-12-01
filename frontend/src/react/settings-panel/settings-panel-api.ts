@@ -29,6 +29,7 @@ export interface PanelSettings {
   feedHideExcerpts: boolean;
   hoverDelaySeconds: number;
   detailAutoplay: boolean;
+  actorPopup?: boolean;
   miniplayer: boolean;
   seekSeconds: number;
   playerSeek?: import('../../player/playback-preferences').SeekConfig;

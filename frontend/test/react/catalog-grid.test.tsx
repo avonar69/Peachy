@@ -193,16 +193,20 @@ describe('作品卡', () => {
     expect(credited.onOpen).not.toHaveBeenCalled();
   });
 
-  it('多选模式或按着修饰键时，点哪里都是切换选中；Shift 是连选', async () => {
+  it('普通浏览的修饰键保留链接行为，多选模式支持连续选择', async () => {
     const plain = await render(item(9));
     const title = plain.card.querySelector<HTMLElement>('[data-media-title]')!;
-    await act(async () => { title.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })) });
-    expect(plain.actions.toggleSelection).toHaveBeenCalledWith(9, true);
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true });
+    await act(async () => { title.dispatchEvent(modified) });
+    expect(modified.defaultPrevented).toBe(false);
+    expect(plain.actions.toggleSelection).not.toHaveBeenCalled();
     const selecting = await render(item(10), { selectMode: true });
     expect(selecting.card.querySelector('[data-media-later]')).toBeNull();
     expect(selecting.card.querySelector('[data-media-seek]')).toBeNull();
     expect(selecting.card.querySelector('[data-media-check]')).not.toBeNull();
     expect(plain.card.querySelector('[data-media-later]')).not.toBeNull();
+      await act(async () => { selecting.card.querySelector('[data-media-title]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })) });
+      expect(selecting.actions.toggleSelection).toHaveBeenCalledWith(10, true);
     await click(selecting.host.querySelector('[data-media-title]'));
     expect(selecting.actions.toggleSelection).toHaveBeenCalledWith(10, false);
     expect([plain.onOpen, selecting.onOpen].every((fn) => fn.mock.calls.length === 0)).toBe(true);

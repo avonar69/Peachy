@@ -1,5 +1,15 @@
 # 复用清单
 
+演员资料浮层复用现有资料页与 BoardUI Modal，在同源内嵌浏览上下文中保留资料卡和作品区，外层页面不卸载；应用级 `openEntity` 与普通演员链接共用入口，中键、修饰键和外部地址不拦截。收藏页复用 `library-shortcuts`、`CatalogGridPage` 和 `state_predicate`，只查询已有记录次数的视频；未新增依赖或数据表。
+
+评分榜复用既有去重场景均分与数量，以当前分析范围的全部已评分视频均分作为五个评分的先验；排序值与展示均分分别保存。时间范围沿用 UTC 截点，二十四小时窗口按小时更新缓存版本；范围选择存于浏览器。
+
+地址重复绑定与演员名册共用 `ActorMergeDialog`，预览和提交沿用 `mode=selected`、`action=selected` 及既有备份事务。资料校验通过结构化 `conflicting_actor` 传递身份；合并后使客户端查询过期并按返回名称打开保留的演员，取消保留编辑草稿，不自动提交其他手工字段。
+
+演员名册多选复用 `PeopleGrid`、BoardUI Checkbox、`SelectionDock` 与 `ModalFrame`。共享资料编辑调用 `actor_details.write` 的同一校验，在单一事务内处理明确选择的演员；身份地址不共用。任意所选演员合并复用 `web_actor_merge` 的证据令牌、来源冲突检查、SQLite 备份、头像恢复和实体关系迁移，仅明确确认的 `action=selected` 不要求姓名建议命中。
+
+内部偏好复用 `actor_details.gender_filter` 的性别口径与 `actor_details.public` 的来源、手工覆盖和旧资料回落；评分榜复用 `web_entity_feedback.summaries` 的场景去重及厂牌层级关系。前端复用 BoardUI Tabs、Switch、共享名次列表、评分摘要和 Progress。场景标签与演员特征使用既有正向观看和反馈权重，同一场景的相同特征只计一次；未新增依赖或数据表。
+
 javm 保留已校验的离线快照与提交锁；2026-11-24 公开仓库 API 及原始 README 返回 HTTP 404，当前维护状态未取得，更新检查由人工触发，不计作可用的在线参考。Atlas 的在线 README 与分支检查使用公开的 `main`，原快照及提交锁保留，内容变更仍需复核。
 
 作品卡片排序复用列表的 `DataTableSort` 与 BoardUI Select，选项由 `sort-preferences.ts` 的 `CATALOG_SORT_OPTIONS` 统一提供；实体资料链接复用 `entityPath` 和现有导航动作。未新增依赖、接口或数据表。
@@ -741,6 +751,16 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 `entities.studio_name_key` 与 `studio_identity_ids` 供入库、元数据落地、名称解析和 `merge_studio_name_variants.py` 共用：NFKC、符号写法及唯一登记别名映射到规范身份。官方标题确认的 [ATTACKERS](https://attackers.net/)、[PREMIUM](https://premium-beauty.com/) 日英并写名和 [kawaii*](https://kawaiikawaii.jp/) 星号写法纳入精确映射。名称冲突保留来源原文；括号两侧须各自唯一指向同一实体；`AVOP` 跨厂牌共用，不作为合并证据。复用项目实体合并、字段归属、SQLite 备份和复核 CSV，无新增依赖。
 
 ## 口味来源与偏好
+
+口味与统计复用侧栏持久设置及既有路由，首次独立入口使用版本标记补入导航，后续显隐仍由用户顺序决定。完整榜单共用 `RankingColumns`，每列十项、最多二十项；馆藏统计从有效视频与去重实体关系读取，包括未观看视频。评分沿用场景反馈汇总，不计未评分条目。
+
+演员特征菜单复用 `MultiChoiceMenu` 的多选语义，统计和口味各自记忆浏览器选择。两页共用演员资料读取与去重聚合：统计每条有效视频权重为一，口味使用观看反馈权重。每种特征维度仅返回前二十项，七种维度最多一百四十项；客户端筛选后合并排序并取二十项，关闭高频维度仍能补齐结果，无需额外请求或返回全部原始资料。
+
+特征与场景标签使用标准库 `str.casefold()` 聚合，在每条视频内按归一化值去重，展示保留来源拼写。统计场景标签取三十项，口味保持二十项。国家名称复用运行时 `Intl.DisplayNames` 的地区数据并按界面语言缓存，不维护手写国家清单，不增加依赖，也不改写演员编辑值。
+
+演员表单的预期校验使用 `ActorDetailsError`，POST 返回稳定错误代码与可公开原因；编辑器从 `ApiError.body` 展示该原因，未知错误仍走统一脱敏。身份冲突提示现有演员名称，身份唯一约束保留；事业年份只在本次修改年份字段时校验。
+
+演员外链复用 StashDB 的 `entity_external_ref` 身份、`actor_details` 来源快照和既有重新同步任务。[Stash-box Performer 协议](https://github.com/stashapp/stash-box/blob/develop/graphql/schema/types/performer.graphql) 提供 `urls` 与 `findPerformer` 身份查询，链接取 `url`、`site.name`。手工地址只接收 StashDB 演员页，身份重复拒绝保存；来源外链仅展示 HTTP(S)，按地址去重，手工资料覆盖保留。不新增依赖或数据库迁移。
 
 书签复用 `beautifulsoup4==4.15.0`（MIT，现有依赖）解析 Netscape HTML，JSON 和时间戳使用 Python 3.14 标准库；Firefox 复用现有 SQLite 一致快照，私有来源、停止读取、上传及删除入口沿用历史模块。浏览器格式依据 Chromium `BookmarkCodec` 的 `roots/children/type/url/date_added` 与 Mozilla Places 的 `moz_bookmarks/moz_places`，不复制外部实现代码。隔离样本覆盖 HTML 实体、日期缺失、重复 URL、非 HTTP(S) 过滤、Chromium 书签独立资料、Firefox 快照及失败保留；接口与偏好测试使用临时数据库，无新增依赖或 ledger 迁移。
 

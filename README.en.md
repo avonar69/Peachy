@@ -8,6 +8,25 @@
 
 Peachy is an independent fork of [Peach](https://github.com/peach-mitao/peach), retaining its AGPL-3.0-or-later license and original attribution. This repository’s `master` publishes the custom features below. New upstream changes are reviewed in a separate compatibility PR before inclusion in a release.
 
+## Peachy compared with upstream Peach
+
+Reviewed on December 1, 2026 against upstream [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0), including the v0.60.0–v0.63.0 release notes and the v0.64.0 source. Upstream labels these releases as pre-releases. Peachy follows its own release sequence; its version number does not imply the same upstream base. This is a feature comparison, not a claim that every upstream change is included.
+
+| Area | Original Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| Core library and following | Local/cloud library, player, metadata, creator follows and Taste | Shares this foundation, with the custom additions below |
+| Western metadata | StashDB and ThePornDB metadata/cover support, introduced in v0.61.0 | Extended StashDB confidence review, optional OSHASH, folder actor hints, saved-score quick matching and targeted resync |
+| Actor identities | Catalog profile editing, aliases and artwork | StashDB URL/site-link sync, shared actor editing, duplicate-identity merge entry and backed-up merge workflows |
+| Folder organization | Folder scans, catalog creation and video assignment by search or folder | Persistent studio/series/actor rules, actor names from subfolders, cross-page selection and queued bulk edits |
+| RSS and download clients | Creator connectors and cloud downloads; qBittorrent tracking/import added in v0.62.0 | Custom RSS/Atom history, image previews, feed selection/pagination, debrid queues, SABnzbd, NZBGet and SABconnect++ links |
+| Taste and statistics | Viewing-history Taste analysis | Dedicated sidebar pages, weighted Rated rankings, gender-aware actor traits, all-library tag statistics and remembered time ranges |
+| Favorites and navigation | Library favorites and standard entity browsing | Favorites page with actor portraits and orgasm-count scene ordering; optional actor popup and native tab/context-menu links |
+| Seek previews and scans | Playback previews and library scanning | Per-folder scan switches/timers and targeted new-video timeline jobs with configurable interval/speed/hardware decoding |
+| Recent upstream features | AI library assistant, file browser, notification center, signed differential updates and customizable toolbar | Not included as a complete v0.64.0 upgrade; upstream integration requires separate compatibility review |
+| Desktop packages | Windows x64, Intel macOS and Apple Silicon macOS | Windows x64 and Intel macOS; internal Peach names remain for installation compatibility |
+
+Sources: [upstream releases](https://github.com/peach-mitao/peach/releases), [versioned upstream source](https://github.com/peach-mitao/peach/tree/v0.64.0). A feature omitted from this table is not evidence that either project lacks it.
+
 ## Peachy features
 
 Thumbnail view and list view share a sort dropdown and direction control. Actor names in cards and list rows open the actor's profile.
@@ -73,6 +92,22 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **Cloud download**: search by video code or paste a magnet link, send it to 115 or PikPak and organize the downloaded video into your library automatically.
 - **Add JAV from your browser**: detect or select a video code on JavDB, MissAV, Jable and other sites, then send it to Peach for cloud download and library ingestion. The [userscript](https://github.com/peach-mitao/peach-userscript) is maintained independently by upstream; see [installation and pairing](docs/JAV_BROWSER.md).
 - **Taste preferences**: combine viewing, feedback, your library, browser history, bookmarks and follows to understand your preferences. Read history and bookmarks from supported local browsers in one action, or import HTML bookmarks and Chromium Bookmarks JSON. Stop reading a source or remove it when needed. See [taste data sources](docs/TASTE_SOURCES.md).
+
+**Statistics** and **Taste** are sidebar pages below Flagged. Taste opens on **Peach Interior**, with most-watched Actors, Studios and Scenes, followed by **Rated** and your top 20 actor traits and scene tags. Taste rankings stay expanded and read down each ten-row column. Actor lists and traits follow the saved Actors gender filter by default; each browser can turn this off. Statistics includes all-library actor traits and scene tags and opens its bottom panel on Recently viewed.
+
+Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
+
+Actor URL saves validate changed fields. If the same StashDB identity belongs to another local actor, the form names that actor and directs you to merge duplicates in Manual review. Linked-profile lookup failures are distinguished from name-search failures.
+
+Statistics shows top 20 actor traits in a single column on the left and top 30 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag regardless of capitalization. Country codes display full names, such as RU → Russia. **Most played**, beside Recently viewed, lists scene play rankings; the bottom panel also includes Tag source. Actor-trait menus in Statistics and Taste independently remember selected dimensions in each browser. Taste keeps its viewing and feedback weighting.
+
+On the Actors page, **Select actors** enables checkboxes and **Select all shown**. **Edit selected actors** applies only checked fields to the selection in one transaction. **Merge selected actors** lets you choose the actor name to keep, requires confirmation, saves a backup and blocks conflicting source identities. StashDB URLs are edited individually.
+
+If a StashDB URL is already linked to another actor, **Merge duplicate actors** opens both profiles directly from the save error. Cancel returns to your unsaved form; a confirmed merge opens the resulting actor and keeps the linked URL. Other unsaved profile edits are not applied by merging.
+
+Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
+
+**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 

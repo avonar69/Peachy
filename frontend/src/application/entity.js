@@ -1,4 +1,5 @@
 import { createRevealSourceAction } from './source-action';
+import { openActorPopup } from '../actor-popup';
 import { emptyEntityFilters, parseEntityFilters, entityFilterSearch, parseMediaView, entityViewSearch } from '../react/entity-page/entity-route';
 import { photoViewActive as hasPhotoView } from '../react/entity-page/photo-surface';
 import { createEntityApplication } from '../react/entity-page/entity-application';
@@ -189,7 +190,11 @@ export function showEntityMissing(kind){
   $('#index').innerHTML=preferencesState.emptyState('search-x',`找不到这个${title}`,'名字可能拼错了，或者已经合并到别的名字下；回列表里重新找。',{actions});
 }
 
-export function openEntity(kind,name){openRoutedPage(entityState.application.fresh(kind,name))}
+export function openEntity(kind,name){
+  const path=entityState.application.fresh(kind,name);
+  if(kind==='performer'&&openActorPopup(path))return;
+  openRoutedPage(path);
+}
 
 export function installEntity9() {
 entityState.ENTITY_FILTER_KEYS = ['loc','creator','tag','state','dur_min','dur_max','orient','sort','dir'];

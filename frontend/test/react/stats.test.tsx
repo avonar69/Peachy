@@ -21,7 +21,7 @@ import { StatsPage } from '../../src/react/stats/stats-page';
 import { buttonNamed, click, mount, mountRoot } from './render';
 
 // 客户端是模块级的单例（所有 React 根共用一个），用例之间不清就互相喂数据。
-afterEach(() => queryClient.clear());
+afterEach(() => { queryClient.clear(); localStorage.removeItem('peach.actor-traits.statistics.v1') });
 
 /* Query 派发更新用的是它自己抓住的那个真 `setTimeout(0)`，假时钟推不动它：推完时钟
    断言到的还是上一帧的 DOM。用例里改成当场派发。 */
@@ -90,6 +90,24 @@ async function open(data: StatsData | null = payload(), props = legacyProps()) {
     <QueryClientProvider client={queryClient}><StatsPage {...props} /></QueryClientProvider>);
   return { fetcher, props, ...mounted };
 }
+
+it('全馆藏特征和场景标签各占一列，最多播放单独切换', async () => {
+  const { host, props } = await open(payload({ library_rankings: {
+    scenes: [{ id: 2, name: 'Played Scene', plays: 7 }],
+    traits: { hair_color: [{ name: 'BLONDE', dimension: '发色', score: 5, peach_items: 5 }] },
+    scene_tags: [{ name: 'Unwatched tag', peach_items: 1 }],
+  } }));
+  expect(host.querySelector('[aria-label="演员特征统计"]')?.textContent).toContain('BLONDE');
+  expect(host.querySelector('[aria-label="场景标签统计"]')?.textContent).toContain('Unwatched tag');
+  expect(host.querySelector('[aria-label="演员馆藏排行"]')).toBeNull();
+  await click(host.querySelector('[aria-label="场景标签统计"] button'));
+  expect(props.onTag).toHaveBeenCalledWith('Unwatched tag');
+  expect(host.querySelector('a[href="/assets/2"]')).toBeNull();
+  const tabs = [...host.querySelectorAll('[aria-label="统计维度"] [role=tab]')];
+  await click(tabs.find(tab => tab.textContent === '最多播放'));
+  expect(host.querySelector('a[href="/assets/2"]')?.textContent).toBe('Played Scene');
+  expect(tabs.map(tab => tab.textContent)).toEqual(['最近看过', '最多播放', '标签来源']);
+});
 
 const tabNamed = (root: ParentNode, name: string) =>
   [...root.querySelectorAll<HTMLElement>('[role=tab]')].find((tab) => tab.textContent?.includes(name)) ?? null;
@@ -273,7 +291,7 @@ it('类别名放不下就截断加省略号，轴宽跟着最长的名字走并�
 it('覆盖率那一层的每条进度用同一对分子分母，不另算一遍', async () => {
   const { host } = await open();
   await click(tabNamed(host, '内容标签'));
-  const bars = [...host.querySelectorAll('[role=progressbar]')];
+  const bars = [...host.querySelector('[role=tabpanel]')!.querySelectorAll('[role=progressbar]')];
   expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual([
     '有创作者：3 / 4', '有番号：2 / 4', '有厂牌：1 / 4', '已抽帧：4 / 4', '已探测时长：4 / 4',
   ]);
@@ -307,25 +325,19 @@ it('按字节计的卷在百格画布上按真实比例画出已用那一段，�
   expect(host.querySelectorAll('[role=tabpanel]')[0]!.textContent).toContain('90%');
 });
 
-it('排行收起时后两项不可交互，箭头原地展开并能收回', async () => {
-  const tags = Array.from({ length: 12 }, (_, index) => ({ k: `tag:${index}`, n: 12 - index, cat: 'genre' }));
-  const { host } = await open(payload({ top_tags: tags }));
-  const rows = host.querySelectorAll('ol li');
-  const expand = host.querySelector<HTMLButtonElement>('button[aria-label="展开更多排名"]');
-  expect(rows).toHaveLength(12);
-  expect(rows[10]?.hasAttribute('inert')).toBe(true);
-  expect(expand?.querySelector('svg')).not.toBeNull();
-  expect(expand?.textContent).toBe('');
-  await click(expand);
-  expect(rows[10]?.hasAttribute('inert')).toBe(false);
-  expect(host.querySelector('[data-expandable-ranking]')?.hasAttribute('data-animating')).toBe(true);
-  await click(host.querySelector('button[aria-label="收起排名"]'));
-  expect(rows[10]?.hasAttribute('inert')).toBe(true);
+it('三十项场景标签完整展开并保留单列排名', async () => {
+  const { host } = await open(payload({ library_rankings: { scenes: [], scene_tags:
+    Array.from({ length: 30 }, (_, i) => ({ name: `Tag ${i}`, peach_items: 30 - i })) } }));
+  const panel = host.querySelector('[aria-label="场景标签统计"]')!;
+  expect(panel.querySelectorAll('li')).toHaveLength(30);
+  expect(panel.querySelectorAll('ol')).toHaveLength(1);
+  expect(panel.querySelector('[inert]')).toBeNull();
+  expect(panel.querySelector('h3')?.textContent).toContain('30');
 });
 
 it('点一个内容标签把键交回给壳，页面自己不跳转', async () => {
-  const { host, props } = await open();
-  await click(host.querySelector('ol li button'));
+  const { host, props } = await open(payload({ library_rankings: { scenes: [], scene_tags: [{ name: 'tag:a', peach_items: 3 }] } }));
+  await click(host.querySelector('[aria-label="场景标签统计"] button'));
   expect(props.onTag.mock.calls).toEqual([['tag:a']]);
 });
 

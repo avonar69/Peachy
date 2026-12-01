@@ -75,7 +75,7 @@ export function initBoardTooltip() {
     if (!(node instanceof Element)) return;
     const next = node.closest<HTMLElement>('[title]');
     if (target?.contains(node) && (!next || next.contains(target))) return;
-    if (!next || next.closest('.vjs-control') || !next.title.trim()) return;
+    if (!next || next instanceof HTMLIFrameElement || next.closest('.vjs-control') || !next.title.trim()) return;
     hide(); target = next; title = next.title; described = next.getAttribute('aria-describedby');
     next.removeAttribute('title');
     if (visibleText(next) === normalized(title) && !clipped(next)) return;

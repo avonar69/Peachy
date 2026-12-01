@@ -1,0 +1,3 @@
+/* 内嵌资料页保留资料卡、筛选与作品布局；导航由外层页面承接。 */
+html[data-actor-popup] body{--railW:0!important;padding-top:12px}
+html[data-actor-popup] :is(header[class~="top"],#drawer,#scrim,[class~="board-sidebar-foot"]){display:none!important}

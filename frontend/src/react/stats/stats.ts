@@ -10,6 +10,7 @@ import { apiGet } from '../../api';
 import type { BarRow } from '../charts/bar-card';
 import type { ActivityCounts } from '../charts/heat';
 import { queryClient } from '../query';
+import type { ActorTraitGroups, ActorTraitRow } from '../components/actor-trait-filter';
 
 export const STATS_URL = '/api/stats';
 /** 整页共用这一个键。 */
@@ -66,6 +67,8 @@ export interface StorageSummary {
 
 /** `/api/stats` 的响应。字段与 `web_stats.q_stats` 对齐。 */
 export interface StatsData {
+  library_rankings?: { scenes: { id: number; name: string; plays: number }[];
+    traits?: ActorTraitGroups; scene_tags?: ActorTraitRow[] };
   by_loc: LocationCount[];
   by_medium: MediumCount[];
   by_library: LibraryCount[];

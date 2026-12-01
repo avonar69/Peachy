@@ -17,18 +17,34 @@ import {
   DEFAULT_WINDOW, FLOW_VIEWBOX, flowGraph, historySpan, prefetchTaste, radarRows, RANK_MAX, rankDetail,
   TASTE_IMPORT_URL, TASTE_REFRESH_URL, TASTE_SOURCE_URL, TASTE_URL, tasteDimensions, topScores,
   type TasteData, type TasteJob,
+  TASTE_GENDER_KEY, storeTasteDashboard, tasteKey, TASTE_WINDOW_KEY, savedTasteWindow, saveTasteWindow,
 } from '../../src/react/taste/taste';
 import { TasteRadar } from '../../src/react/taste/charts';
 import { TastePage } from '../../src/react/taste/taste-page';
+import { selectedActorTraits } from '../../src/react/components/actor-trait-filter';
+import { countryName } from '../../src/core/countries';
 
 import { choose, click, mount, mountRoot, settle } from './render';
 
 // 客户端是模块级的单例（所有 React 根共用一个），用例之间不清就互相喂数据。
-afterEach(() => queryClient.clear());
+afterEach(() => {
+  queryClient.clear();
+  localStorage.removeItem(TASTE_GENDER_KEY);
+  localStorage.removeItem(TASTE_WINDOW_KEY);
+  localStorage.removeItem('peach.actor-genders.v1');
+  localStorage.removeItem('peach.actor-traits.taste.v1');
+});
 
 /* Query 派发更新用的是它自己抓住的那个真 `setTimeout(0)`，假时钟推不动它：推完时钟
    断言到的还是上一帧的 DOM。用例里改成当场派发。 */
 notifyManager.setScheduler((notify) => notify());
+
+it('分析范围在浏览器记忆，非法存储回到全部时间', () => {
+  expect(savedTasteWindow()).toBe('all');
+  saveTasteWindow('24h'); expect(savedTasteWindow()).toBe('24h');
+  saveTasteWindow('180d'); expect(savedTasteWindow()).toBe('180d');
+  localStorage.setItem(TASTE_WINDOW_KEY, 'invalid'); expect(savedTasteWindow()).toBe('all');
+});
 
 const payload = (overrides: Partial<TasteData> = {}): TasteData => ({
   summary: {
@@ -127,12 +143,13 @@ const callTo = (fetcher: Fetcher, url: string) =>
   fetcher.mock.calls.filter(([input]) => String(input) === url);
 
 /** 走完真实的首屏路径：先 prefetch 落进缓存，再挂载。 */
-async function open(plan: Plan = {}, props = legacyProps()) {
+async function open(plan: Plan = {}, props = legacyProps(), initial = 'browser') {
   const fetcher = serve(plan);
   await prefetchTaste(DEFAULT_WINDOW, new AbortController().signal).catch(() => {});
   const mounted = await mountRoot(
     <QueryClientProvider client={queryClient}><TastePage {...props} /></QueryClientProvider>);
   await settle();
+  if (initial === 'browser') await click([...mounted.host.querySelectorAll('[role=tab]')].find(tab => tab.textContent === '浏览器记录') ?? null);
   return { fetcher, props, ...mounted };
 }
 
@@ -141,7 +158,7 @@ const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 
 /** 按可见文字找那一枚控件。名次行与线索行都是整行一个按钮。 */
 const rowNamed = (root: ParentNode, text: string) =>
-  [...root.querySelectorAll('button')].find((button) => button.textContent?.includes(text)) ?? null;
+  [...root.querySelectorAll('button,a')].find((button) => button.textContent?.includes(text)) ?? null;
 
 /** 原生文件框在 happy-dom 里点不出 change：直接把选中的文件放上去再派发。 */
 const choosePeachFile = (input: HTMLInputElement, chosen: File) => act(async () => {
@@ -150,13 +167,13 @@ const choosePeachFile = (input: HTMLInputElement, chosen: File) => act(async () 
 });
 
 it('首屏读 prefetch 落进缓存的那一份，两套证据是页签不是并排', async () => {
-  const { fetcher, host } = await open();
+  const { fetcher, host } = await open({}, legacyProps(), 'peach');
   expect(tasteGets(fetcher)).toHaveLength(1);
   expect(tasteGets(fetcher)[0]?.[0]).toBe(`${TASTE_URL}?window=all`);
   expect([...host.querySelectorAll('[role=tab]')].map((tab) => tab.textContent).slice(0, 2))
-    .toEqual(['浏览器记录', 'Peach 内部']);
-  expect(host.textContent).toContain('900');
-  expect(host.textContent).not.toContain('个作品有内部行为证据');
+    .toEqual(['Peach 内部', '浏览器记录']);
+  expect(host.textContent).toContain('个作品有内部行为证据');
+  expect(host.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe('Peach 内部');
 });
 
 it('口味维度取分数最高的几个：雷达三到六个，排行条最多八条', () => {
@@ -164,6 +181,67 @@ it('口味维度取分数最高的几个：雷达三到六个，排行条最多�
   expect(topScores(rows, RANK_MAX).map((row) => row.value)).toEqual([9, 8, 7, 6, 5, 4, 3, 2]);
   expect(radarRows(rows).map((row) => row.name)).toEqual(['维度9', '维度8', '维度7', '维度6', '维度5', '维度4']);
   expect(radarRows([{ name: '甲', score: 3 }, { name: '乙', score: 1 }, { name: '丙' }])).toEqual([]);
+});
+
+it('内部榜单提供厂牌、场景和评分入口，口味两栏各最多二十项', async () => {
+  const data = payload({ rankings: {
+    watched_performers: [{ name: '演员甲', entity_id: 1, peach_items: 2, play_count: 9 }],
+    watched_studios: [{ name: '厂牌甲', entity_id: 2, peach_items: 2, play_count: 8 }],
+    watched_scenes: [{ name: '场景甲', asset_id: 3, peach_items: 1, play_count: 7 }],
+    rated_performers: [{ name: '演员甲', entity_id: 1, peach_items: 2, average_stars: 4.5, rated_count: 2 }],
+  }, tastes: { actors: Array.from({ length: 12 }, (_, index) => ({ name: `特征${index}`, dimension: '发色', score: 20 - index, peach_items: 2 })),
+    scenes: Array.from({ length: 12 }, (_, index) => ({ name: `标签${index}`, score: 20 - index, peach_items: 3 })) } });
+  const { host, props } = await open({ taste: [data] }, legacyProps(), 'peach');
+  await click([...host.querySelectorAll('[role=tab]')].find(tab => tab.textContent === '厂牌') ?? null);
+  await click(rowNamed(host, '厂牌甲'));
+  expect(props.onSignal).toHaveBeenCalledWith('studio', '厂牌甲');
+  await click([...host.querySelectorAll('[role=tab]')].find(tab => tab.textContent === '场景') ?? null);
+  expect(host.querySelector('a[href="/assets/3"]')?.textContent).toContain('场景甲');
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('li')).toHaveLength(12);
+  expect(host.querySelector('[aria-label="场景口味"]')?.querySelectorAll('li')).toHaveLength(12);
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('ol')[0]?.children).toHaveLength(10);
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('ol')[1]?.children).toHaveLength(2);
+  expect(host.textContent).toContain('4.5 / 5');
+  expect(host.querySelector('[data-scene-feedback]')).not.toBeNull();
+});
+
+it('隐藏身高后由其余特征补足二十项，全部关闭显示空列表', () => {
+  const groups = { height: Array.from({ length: 20 }, (_, i) => ({ name: String(150 + i), trait: 'height', score: 100 - i })),
+    hair_color: Array.from({ length: 20 }, (_, i) => ({ name: `Hair ${i}`, trait: 'hair_color', score: 20 - i })) };
+  expect(selectedActorTraits(groups, [], ['height', 'hair_color'])[0]?.trait).toBe('height');
+  const filtered = selectedActorTraits(groups, [], ['hair_color']);
+  expect(filtered).toHaveLength(20);
+  expect(filtered.every(row => row.trait === 'hair_color')).toBe(true);
+  expect(selectedActorTraits(groups, [], [])).toEqual([]);
+});
+
+it('国家代码展示完整国家名，自由输入的国家名称保持可读', () => {
+  expect(countryName('RU', 'en')).toBe('Russia');
+  expect(countryName('ru', 'en')).toBe('Russia');
+  expect(countryName('US', 'en')).toBe('United States');
+  expect(countryName('Russia', 'en')).toBe('Russia');
+  expect(countryName('', 'en')).toBe('');
+});
+
+it('演员性别跟随默认开启，开关在浏览器中记忆并切换请求', async () => {
+  localStorage.setItem('peach.actor-genders.v1', JSON.stringify(['FEMALE']));
+  const { host, fetcher } = await open({}, legacyProps(), 'peach');
+  expect(tasteGets(fetcher)[0]?.[0]).toContain('genders=FEMALE');
+  const toggle = host.querySelector('[role=switch]')!;
+  expect((toggle as HTMLInputElement).checked).toBe(true);
+  await click(toggle.closest('label'));
+  await settle();
+  expect(localStorage.getItem(TASTE_GENDER_KEY)).toBe('off');
+  expect(tasteGets(fetcher).at(-1)?.[0]).toBe(`${TASTE_URL}?window=all`);
+});
+
+it('未筛选的来源回执保留已筛选缓存的边界', () => {
+  localStorage.setItem('peach.actor-genders.v1', JSON.stringify(['FEMALE']));
+  const filtered = payload({ rankings: { peach_performers: [{ name: '演员甲' }] } });
+  queryClient.setQueryData(tasteKey('all'), filtered);
+  storeTasteDashboard('all', payload({ rankings: { peach_performers: [{ name: '演员乙' }] } }));
+  expect(queryClient.getQueryData<TasteData>(tasteKey('all'))?.rankings?.peach_performers?.[0]?.name).toBe('演员甲');
+  expect(queryClient.getQueryData<TasteData>(tasteKey('all', 'all'))?.rankings?.peach_performers?.[0]?.name).toBe('演员乙');
 });
 
 it('「口味维度」读数只数分数为正的维度，和雷达、排行条画的是同一批', () => {
@@ -204,10 +282,9 @@ it('维度不足三个时画像卡不出雷达，排行条照常出', async () =
 it('没有名次的榜给一句怎么补，不重复「暂无足够证据」', async () => {
   const { host } = await open();
   await click([...host.querySelectorAll('[role=tab]')].find((tab) => tab.textContent === 'Peach 内部') ?? null);
-  await click([...host.querySelectorAll('[role=tab]')].find((tab) => tab.textContent === '创作者') ?? null);
-  const panel = [...host.querySelectorAll('[role=tabpanel]')].at(-1)!;
-  expect(panel.textContent).toContain('暂无足够证据');
-  expect(panel.textContent).toContain('在 Peach 里播放或评价作品后，这里会列出对应的创作者。');
+  const panel = host.querySelector('[aria-label="Peach 口味维度"]')?.closest('[role=tablist]')?.parentElement?.parentElement;
+  expect(panel?.textContent).toContain('暂无足够证据');
+  expect(panel?.textContent).toContain('在 Peach 里播放或评价作品后，这里会列出对应的女优。');
 });
 
 it('雷达半径按平方根刻度：最大的维度落在外圈，浮层读的仍是原始次数', async () => {
@@ -388,7 +465,7 @@ it('馆藏里有对应条目的名次才点得动，点了把信号交回给壳�
 });
 
 it('口味总结那几条各走各的出口：探索交信号，下一步交路由', async () => {
-  const { props, host } = await open();
+  const { props, host } = await open({}, legacyProps(), 'peach');
   await click(rowNamed(host, '探索标签丙'));
   expect(props.onSignal.mock.calls).toEqual([['tag', '标签丙']]);
   await click(rowNamed(host, '去复核'));

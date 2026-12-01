@@ -45,7 +45,7 @@ def q_search_history(contract: WebContract, limit: int = 10):
     return {"items": [row["query"] for row in rows]}
 
 
-TASTE_WINDOWS = {"all": None, "7d": 7, "30d": 30, "90d": 90, "365d": 365}
+TASTE_WINDOWS = {"all": None, "24h": 1, "7d": 7, "30d": 30, "90d": 90, "180d": 180, "365d": 365}
 
 
 def _taste_since(window: str) -> str | None:
@@ -59,13 +59,13 @@ def taste_inputs(contract: WebContract, window: str) -> tuple:
     """`q_taste` 读到的账本之外的东西的版本，给 `cached_until_changed` 当键。
 
     浏览历史库、分析清单与导入目录由 `scripts/taste_history.py` 在进程外写；榜单上的
-    圆头像读头像目录。有时间窗的视图起点每天滑一格，按日期重算一次。
+    圆头像读头像目录。二十四小时窗口按小时更新，其余时间窗口按日期更新。
     """
     return (store_version(contract.taste_history_store),
             path_version(contract.taste_history_manifest),
             path_version(contract.taste_history_import_root),
             path_version(contract.avatar_root),
-            (_taste_since(window) or "")[:10])
+            (_taste_since(window) or "")[:13 if window == '24h' else 10])
 
 
 #: 口味榜里会出圆头像的两排，以及页面上读得到它们的那几个榜单键。标签榜和网站榜
@@ -73,6 +73,7 @@ def taste_inputs(contract: WebContract, window: str) -> tuple:
 TASTE_FACE_RANKINGS = {
     "creator": ("creators", "browser_creators", "peach_creators"),
     "performer": ("performers", "browser_performers", "peach_performers"),
+    "studio": ("watched_studios", "rated_studios"),
 }
 
 
@@ -88,6 +89,8 @@ def _attach_taste_face_availability(contract: WebContract, rankings: dict) -> No
     数量重复跑。
     """
     for kind, keys in TASTE_FACE_RANKINGS.items():
+        if kind == 'performer':
+            keys = (*keys, 'watched_performers', 'rated_performers')
         rows = list({id(row): row for key in keys
                      for row in rankings.get(key) or ()}.values())
         if not rows:
@@ -109,7 +112,10 @@ def q_taste(contract: WebContract, args=None):
             contract.taste_history_store,
             connection,
             since=_taste_since(window),
+            genders=str(args.get('genders') or 'all'),
         )
+        from .web_taste_library import enrich
+        enrich(connection, payload, genders=str(args.get('genders') or 'all'), since=_taste_since(window))
     # 取图可用性在库连接之外判：它读的是头像目录的索引，不是账本。
     _attach_taste_face_availability(contract, payload.get("rankings") or {})
     updated_at = None
@@ -453,6 +459,8 @@ def q_stats(contract: WebContract):
         )[:12]
         out["play_activity"] = _play_activity(c, has_follow)
         out["replays"] = _replays(c, has_follow)
+        from .web_stats_rankings import rankings
+        out['library_rankings'] = rankings(c)
     out["storage_volumes"] = _storage_volumes()
     measured = [row for row in out["storage_volumes"] if row["total"] is not None]
     out["storage_summary"] = {

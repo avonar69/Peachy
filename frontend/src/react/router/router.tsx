@@ -34,6 +34,7 @@ import {
 } from '@peach/history';
 
 import { Providers } from '../providers';
+import { ActorPopup } from '../components/actor-popup';
 import { LibraryProcessingDock } from '../library-processing/library-processing-dock';
 import { DebridDownloadDock } from '../follow-manage/debrid-progress';
 import { ThumbnailGenerationNotice } from '../library-processing/thumbnail-generation-notice';
@@ -231,6 +232,7 @@ export function RouterRoot({ children, actions = null, background, processing = 
           {processing && actions ? <DebridDownloadDock /> : null}
           {processing && actions ? <ThumbnailGenerationNotice /> : null}
           <RouteGroups>{children}</RouteGroups>
+          <ActorPopup />
         </PeachRouter>
       </ShellActionsContext.Provider>
     </Providers>

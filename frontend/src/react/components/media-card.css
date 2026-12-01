@@ -84,7 +84,7 @@ body[data-surface="/trash"] .peach-react [data-media-card] [data-media-meta] {
 body[data-surface="/trash"] .peach-react [data-media-card] [data-media-title] { min-height: 2.7em; align-content: start; }
 body[data-surface="/trash"] .peach-react [data-media-card] [data-media-text] { gap: 3px; }
 body[data-surface="/trash"] .peach-react [data-media-text] > [data-media-tags] { margin-top: 0; }
-body[data-surface="/trash"] .peach-react button[data-media-title] {
+body[data-surface="/trash"] .peach-react [data-media-title] {
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
 }
 .peach-react [data-media-title-text] {
@@ -104,6 +104,8 @@ body[data-surface="/trash"] .peach-react button[data-media-title] {
   cursor: pointer;
 }
 .peach-react [data-media-open]:focus-visible { outline: 2px solid var(--tungsten); outline-offset: 2px; }
+.peach-react [data-media-preview-link] { position: absolute; inset: 0; z-index: 3; border-radius: inherit; }
+.peach-react [data-media-preview-link]:focus-visible { outline: 2px solid var(--tungsten); outline-offset: -2px; }
 .peach-react [data-media-card] > :is([data-media-pic], [data-media-stack], [data-media-meta]) { position: relative; z-index: 2; }
 
 /* ── 视口外跳过渲染 ──

@@ -34,7 +34,10 @@ describe('目录扫描策略、RSS 多选与触屏快进', () => {
         try {
           const page = opened.page;
           const button = page.getByRole('button', { name: mode === 'filename' ? 'Rematch affected filenames' : 'Rematch affected files with StashDB', exact: true });
+          const submitted = page.waitForResponse(response => new URL(response.url()).pathname === '/api/library-processing'
+            && response.request().method() === 'POST');
           await button.click();
+          await submitted;
           await page.waitForFunction(() => !document.querySelector('[data-action-busy="true"]'));
           assert.deepEqual(calls.map(call => call.path), [settings, '/api/library-processing']);
           assert.equal(calls[0]?.body.ignore_terms, '!');

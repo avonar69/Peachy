@@ -26,8 +26,8 @@ def length_band(value):
 
 
 class IdentityIndex:
-    def __init__(self, connection):
-        self.excluded = male_performer_ids(connection)
+    def __init__(self, connection, *, excluded_performers=None):
+        self.excluded = male_performer_ids(connection) if excluded_performers is None else set(excluded_performers)
         self.entities = {row["id"]: dict(row) for row in connection.execute("SELECT * FROM entity")
                          if row['id'] not in self.excluded}
         self.canonical, self.aliases = defaultdict(set), defaultdict(set)

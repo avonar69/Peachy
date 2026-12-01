@@ -23,8 +23,6 @@ const unrelated = (problems: string[]) => problems.filter((line) => !line.includ
 
 /** `[路径, 标题, 面包屑当前项, 窄屏收档]`。数据管理之下的子页标题让给子页自己的名字。 */
 const HEADS = [
-  ['/stats', '统计', '', false],
-  ['/taste', '口味', '', false],
   ['/review', '人工复核', '人工复核', false],
   ['/data-cleanup', '数据管理', '', true],
   ['/junk-files', '垃圾文件', '垃圾文件', false],

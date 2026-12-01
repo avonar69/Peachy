@@ -160,8 +160,9 @@ export async function loadSyncedSettings(){
 }
 
 export function manageSection(){
-  const hit=navigationState.routeMeta(decodeURIComponent(location.pathname));
-  return hit?.route.section||(state.state==='ads'?'cleanup':'');
+  const path=decodeURIComponent(location.pathname);
+  const hit=navigationState.routeMeta(path);
+  return hit?.route.section||(isCatalogPath(path)&&state.state==='ads'?'cleanup':'');
 }
 
 export function buildManageBar(){
@@ -224,7 +225,7 @@ export function paintListTitle(){
   $('#catalogPageHeading').hidden=!!manageSection()||!isCatalogPath(path)||!!label||state.jav==='1';
 }
 
-export function openManage(section='stats'){
+export function openManage(section='cleanup'){
   const path=navigationState.routePathOf('section',section);
   if(path){navigationState.openRoutePath(path);return}
   /* 认不出的 section 一律落到垃圾文件：统计页那颗「查看垃圾文件」传的就是 `ads`，

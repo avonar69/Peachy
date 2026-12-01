@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, sidebarTagCounts, sidebarHasCatalogContent } from '../src/sidebar';
+import { DEFAULT_SIDEBAR_ORDER, migrateInsightNavigation, normalizeSidebarOrder, sidebarTagCounts, sidebarHasCatalogContent } from '../src/sidebar';
 
 describe('侧栏顺序', () => {
+  it('独立入口排列在已标记之后，归一化允许隐藏入口', () => {
+    expect(migrateInsightNavigation(['', 'stats', 'flagged', 'follow', 'manage']))
+      .toEqual(['', 'flagged', 'stats', 'taste', 'follow', 'manage']);
+    expect(normalizeSidebarOrder(['', 'flagged', 'manage'])).toEqual(['', 'flagged', 'manage']);
+  });
   it('认旧键、去重、丢掉这一版没有的入口', () => {
     expect(normalizeSidebarOrder(['', 'ads', 'dupes', 'tags', 'tags', 'nope', 'trash'])).toEqual(['', 'data-cleanup', 'tags', 'trash']);
   });

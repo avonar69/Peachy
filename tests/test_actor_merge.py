@@ -13,6 +13,48 @@ from peach.web_state import WebContract
 
 
 class ActorMergeTests(unittest.TestCase):
+    def test_url_conflict_identifies_both_actors_and_merge_keeps_binding(self):
+        from peach import actor_details
+        url = 'https://stashdb.org/performers/22222222-2222-4222-8222-222222222222'
+        actor_details.write(self.contract, {'entity_id': self.clean, 'values': {'stashdb_url': url}})
+        with self.assertRaises(actor_details.ActorDetailsError) as caught:
+            actor_details.write(self.contract, {'entity_id': self.extra, 'values': {'stashdb_url': url}})
+        self.assertEqual(caught.exception.conflicting_actor, {'id': self.clean, 'name': 'Jane Doe'})
+        detail = web_actor_merge.q_actor_merge(self.contract, {'mode': 'selected', 'actor_ids': f'{self.extra},{self.clean}'})
+        result = web_actor_merge.w_actor_merge(self.contract, {'action': 'selected', 'actor_id': self.extra,
+            'merge_ids': [self.clean], 'confirmed': True,
+            'expected': {str(actor['id']): actor['token'] for actor in detail['actors']}})
+        with self.database.read_connection() as connection:
+            self.assertEqual(actor_details.public(connection, result['id'])['stashdb_url'], url)
+        self.assertTrue((self.database.db_path.parent / result['backup']).is_file())
+
+    def test_explicit_selection_merges_unrelated_names_with_backup(self):
+        with self.database.write_transaction() as connection:
+            connection.execute("UPDATE entity SET canonical_name='Different Name', normalized_name='different name' WHERE id=?", (self.other,))
+        detail = web_actor_merge.q_actor_merge(self.contract, {'mode': 'selected', 'actor_ids': f'{self.clean},{self.other}'})
+        self.assertEqual(detail['conflicts'], [])
+        request = {'action': 'selected', 'actor_id': self.clean, 'merge_ids': [self.other], 'confirmed': True,
+            'expected': {str(actor['id']): actor['token'] for actor in detail['actors']}}
+        result = web_actor_merge.w_actor_merge(self.contract, request)
+        self.assertTrue((self.database.db_path.parent / result['backup']).is_file())
+        with self.database.read_connection() as connection:
+            self.assertIsNotNone(connection.execute('SELECT 1 FROM entity WHERE id=?', (self.extra,)).fetchone())
+            self.assertEqual(connection.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_shared_details_are_atomic_and_leave_unselected_actors_untouched(self):
+        from peach import actor_details
+        actor_details.write_selected(self.contract, {'entity_ids': [self.clean, self.extra], 'values': {'eye_color': 'blue'}})
+        with self.database.read_connection() as connection:
+            self.assertEqual(actor_details.public(connection, self.clean)['eye_color'], 'blue')
+            self.assertEqual(actor_details.public(connection, self.extra)['eye_color'], 'blue')
+            self.assertEqual(actor_details.public(connection, self.other)['eye_color'], '')
+        with self.assertRaises(ValueError):
+            actor_details.write_selected(self.contract, {'entity_ids': [self.clean, 999999], 'values': {'eye_color': 'green'}})
+        with self.database.read_connection() as connection:
+            self.assertEqual(actor_details.public(connection, self.clean)['eye_color'], 'blue')
+        with self.assertRaises(ValueError):
+            actor_details.write_selected(self.contract, {'entity_ids': [self.clean, self.extra], 'values': {'stashdb_url': ''}})
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

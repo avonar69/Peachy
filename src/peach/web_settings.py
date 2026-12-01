@@ -27,13 +27,13 @@ from .profiles import DEFAULT_PROFILE_ID
 #: 默认就在侧栏里的入口，顺序即默认顺序。首页之后是关注（每天有新东西的那一屏），
 #: 再是主库最常用的浏览模式 JAV，然后三个索引，回头找的已标记，管理垫底。
 DEFAULT_SIDEBAR_ORDER = (
-    "", "follow", "jav", "performers", "tags", "studios", "flagged", "manage",
+    "", "follow", "jav", "performers", "tags", "studios", "flagged", "favorites", "stats", "taste", "manage",
 )
 #: 可以加进侧栏、但默认不在的入口。播放列表和沉浸模式都是从一条作品或一个索引里
 #: 发起的动作，常驻一格换来的是每次都要跳过它，所以归到这里等人自己加。
 OPTIONAL_SIDEBAR_KEYS = (
     "playlists", "immerse",
-    "stats", "review", "data-cleanup", "trash", "follow-manage", "quality",
+    "review", "data-cleanup", "trash", "follow-manage", "quality",
 )
 ALL_SIDEBAR_KEYS = frozenset(DEFAULT_SIDEBAR_ORDER) | frozenset(OPTIONAL_SIDEBAR_KEYS)
 SIDEBAR_KEY_ALIASES = {"ads": "data-cleanup", "dupes": "data-cleanup"}
@@ -179,8 +179,19 @@ def _stored(contract: SettingsContract) -> dict:
 def q_settings(contract: SettingsContract, _args=None) -> dict:
     """读取跟人走的那部分设置。缺省时返回默认值，不返回空。"""
     payload = _stored(contract)
+    order = normalise_sidebar_order(payload.get('sidebarOrder'))
+    if payload.get('insightNavigationVersion') != 1:
+        order = [key for key in order if key not in ('stats', 'taste')]
+        anchor = 'favorites' if 'favorites' in order else 'flagged'
+        index = order.index(anchor) + 1 if anchor in order else len(order)
+        order[index:index] = ['stats', 'taste']
+    if payload.get('favoritesNavigationVersion') != 1 and 'favorites' not in order:
+        index = order.index('flagged') + 1 if 'flagged' in order else len(order)
+        order.insert(index, 'favorites')
     return {
-        "sidebarOrder": normalise_sidebar_order(payload.get("sidebarOrder")),
+        "sidebarOrder": order,
+        "favoritesNavigationVersion": 1,
+        "insightNavigationVersion": 1,
         "avatarRefreshDays": AVATAR_REFRESH_SECONDS // 86400,
         "faviconRefreshDays": FAVICON_REFRESH_SECONDS // 86400,
         "followInitialDays": normalise_follow_initial_days(payload.get("followInitialDays")),
@@ -208,6 +219,8 @@ def w_settings(contract: SettingsContract, body) -> dict:
     merged = _stored(contract)
     if "sidebarOrder" in body:
         merged["sidebarOrder"] = normalise_sidebar_order(body["sidebarOrder"])
+        merged['insightNavigationVersion'] = 1
+        merged['favoritesNavigationVersion'] = 1
     if "followInitialDays" in body:
         merged["followInitialDays"] = normalise_follow_initial_days(body["followInitialDays"])
     if "postSetupTutorialDone" in body:
@@ -233,6 +246,9 @@ def w_settings(contract: SettingsContract, body) -> dict:
             current = {}
         current = current if isinstance(current, dict) else {}
         current.update({key: merged[key] for key in body})
+        if 'sidebarOrder' in body:
+            current['insightNavigationVersion'] = 1
+            current['favoritesNavigationVersion'] = 1
         updated = connection.execute(
             "UPDATE profile SET settings_json=?, updated_at=? WHERE id=?",
             (json.dumps(current, ensure_ascii=False), stamp, DEFAULT_PROFILE_ID),

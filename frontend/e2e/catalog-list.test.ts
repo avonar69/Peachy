@@ -144,7 +144,11 @@ describe('馆藏卡片与列表', () => {
         const pageSizeButton = page.getByRole('button', { name: /每页显示数量/ });
         await pageSizeButton.scrollIntoViewIfNeeded();
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        await pageSizeButton.click();
+        if (viewport.mobile) await pageSizeButton.tap();
+        else {
+          await pageSizeButton.focus();
+          await pageSizeButton.press('ArrowDown');
+        }
         await page.getByRole('option', { name: '每页 10 部', exact: true }).click();
         await page.waitForFunction(() => document.querySelectorAll('[data-catalog-row]').length === 10);
         assert.equal(requests.at(-1)!.get('limit'), '10');

@@ -985,9 +985,14 @@ def _positive_behavior_score(row: dict, *, exclude_disliked: bool) -> float:
     return max(score, 0.0)
 
 
-def _peach_dashboard_evidence(connection: sqlite3.Connection, since: str | None, *, exclude_disliked: bool = False) -> dict[str, object]:
+def _peach_dashboard_evidence(connection: sqlite3.Connection, since: str | None, *, exclude_disliked: bool = False, genders=None) -> dict[str, object]:
     from .entities import male_performer_ids
     excluded = male_performer_ids(connection)
+    if genders is not None:
+        from .actor_details import gender_filter
+        clause, params = gender_filter(genders)
+        included = {row[0] for row in connection.execute("SELECT e.id FROM entity e WHERE e.kind='performer'" + clause, params)}
+        excluded = {row[0] for row in connection.execute("SELECT id FROM entity WHERE kind='performer'")} - included
     since_epoch = datetime.fromisoformat(since).timestamp() if since else None
     rows = connection.execute(
         "SELECT a.id,a.creator,a.studio,a.play_count,a.play_seconds,a.o_count,a.rating,"
@@ -1271,17 +1276,22 @@ def _taste_analysis(
     }
 
 
-def _linked_history_evidence(history_store, ledger_connection, since, history):
+def _linked_history_evidence(history_store, ledger_connection, since, history, genders=None):
     """账号与标题的规范身份按浏览器信号汇总。"""
     from .taste_evidence import IdentityIndex, browser_entities
     browser_performers = Counter()
     history["bookmark_performers"] = Counter()
     from .entities import male_performer_ids
     excluded = male_performer_ids(ledger_connection)
+    if genders is not None:
+        from .actor_details import gender_filter
+        clause, params = gender_filter(genders)
+        included = {row[0] for row in ledger_connection.execute("SELECT e.id FROM entity e WHERE e.kind='performer'" + clause, params)}
+        excluded = {row[0] for row in ledger_connection.execute("SELECT id FROM entity WHERE kind='performer'")} - included
     accounts, _ = identity_context(ledger_connection)
     cached = _history_rows(history_store) if history_store.is_file() else None
     if cached:
-        index = IdentityIndex(ledger_connection)
+        index = IdentityIndex(ledger_connection, excluded_performers=excluded)
         matcher = index.title_matcher()
         rows = [(*row, False) for row in cached.identity_visits]
         rows.extend((*row, True) for row in cached.bookmarks)
@@ -1330,11 +1340,12 @@ def build_taste_dashboard(
     *,
     since: str | None = None,
     exclude_disliked: bool = False,
+    genders: str | None = None,
 ) -> dict[str, object]:
     """Build a privacy-bounded, read-only taste view from both evidence stores."""
     history = _history_dashboard_evidence(history_store, since)
-    browser_performers = _linked_history_evidence(history_store, ledger_connection, since, history)
-    peach = _peach_dashboard_evidence(ledger_connection, since, exclude_disliked=exclude_disliked)
+    browser_performers = _linked_history_evidence(history_store, ledger_connection, since, history, genders)
+    peach = _peach_dashboard_evidence(ledger_connection, since, exclude_disliked=exclude_disliked, genders=genders)
     all_tags = [row for row in _rank_combined("tag", history["tags"], peach, limit=1000)
                 if row["name"] not in LENGTH_TAGS]
     all_creators = _rank_combined("creator", history["creators"], peach, limit=1000)

@@ -503,6 +503,9 @@ function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
       </Row>
       <ToggleRow id="detailAutoplaySetting" title="打开详情自动播放" checked={settings.detailAutoplay}
         onToggle={(on) => { settings.detailAutoplay = on; save() }} />
+      <ToggleRow id="actorPopupSetting" title="Open actor profiles in a large popup" checked={settings.actorPopup === true}
+        onToggle={on => { settings.actorPopup = on; save(); }} />
+      <p className="text-caption-1-regular text-text-secondary">Keeps your previous page and scroll position. Middle-click and modified clicks still open normal tabs.</p>
       <ToggleRow id="miniplayerSetting" title="离开详情后小窗播放" checked={settings.miniplayer}
         onToggle={(on) => { settings.miniplayer = on; save(); current.changed('miniplayer') }} />
       <Row title="Seek controls" kind="seek"><PlaybackSeekSettings key={epoch} settings={settings} save={save} /></Row>

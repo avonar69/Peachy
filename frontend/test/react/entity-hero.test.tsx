@@ -12,7 +12,9 @@ import {
   type EntityHeroActions, type EntityHeroData, type EntityHeroHelpers, type EntityHeroProps,
 } from '../../src/react/entity-hero/entity-hero';
 import { queryClient } from '../../src/react/query';
-import { click, mount, settle } from './render';
+import { buttonNamed, click, mount, settle, submit, type } from './render';
+import { translate } from '../../src/i18n';
+import { entityLinkId, registerEntityLink } from '../../src/core/entity-links';
 
 afterEach(() => { queryClient.clear() });
 notifyManager.setScheduler((notify) => notify());
@@ -54,6 +56,64 @@ async function open(initial: EntityHeroProps) {
 }
 
 describe('排版用的纯函数', () => {
+  it('地址冲突可直接确认合并并打开保留的演员', async () => {
+    registerEntityLink('performer', 'Local Actor', 7792);
+    const requests: { url: string; body?: Record<string, unknown> }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+      requests.push({ url, body: options?.body ? JSON.parse(String(options.body)) : undefined });
+      if (url.includes('/api/actor-details')) return { ok: false, status: 400, json: async () => ({
+        error: 'actor details invalid', message: 'Duplicate profile.', conflicting_actor: { id: 42, name: 'Existing Actor' },
+      }) };
+      return { ok: true, status: 200, json: async () => options?.method === 'POST' ? { id: 42, name: 'Existing Actor' } : {
+        actors: [{ id: 7792, name: 'Local Actor', token: 'local', scenes: 1 }, { id: 42, name: 'Existing Actor', token: 'existing', scenes: 3 }], conflicts: [],
+      } };
+    }));
+    const initial = props();
+    const host = await open(initial);
+    await click([...host.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === translate('Edit actor info')));
+    const url = 'https://stashdb.org/performers/22222222-2222-4222-8222-222222222222';
+    await type(document.querySelector('input[type=url]'), url);
+    await submit(document.querySelector('[role=dialog] form')); await settle();
+    await click(buttonNamed(translate('Merge duplicate actors'))); await settle();
+    expect(requests.at(-1)?.url).toContain('actor_ids=7792,42');
+    await click(buttonNamed(translate('Cancel'))); await settle();
+    expect(document.querySelector<HTMLInputElement>('input[type=url]')?.value).toBe(url);
+    await click(buttonNamed(translate('Merge duplicate actors'))); await settle();
+    await click([...document.querySelectorAll('label')].find(label => label.textContent === translate('I confirm these actors are the same person.')));
+    await submit(document.querySelector('[role=dialog] form')); await settle();
+    expect(requests.at(-1)?.body).toMatchObject({ action: 'selected', actor_id: 7792, merge_ids: [42], confirmed: true,
+      expected: { '7792': 'local', '42': 'existing' } });
+    expect(initial.actions.openEntity).toHaveBeenCalledWith('performer', 'Existing Actor');
+    expect(entityLinkId('performer', 'Local Actor')).toBe(42);
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+  });
+  it('演员资料校验展示具体原因，保留编辑表单', async () => {
+    const reason = 'This StashDB performer is already linked to Existing Actor. Merge duplicates in Manual review.';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({
+      error: 'actor details invalid', message: reason,
+    }) })));
+    const host = await open(props());
+    await click([...host.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === translate('Edit actor info')));
+    await submit(document.querySelector('[role=dialog] form'));
+    await settle();
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(reason);
+    expect(document.querySelector('[role=dialog] form')).not.toBeNull();
+  });
+  it('演员身份地址在资料卡可见，外链按钮打开来源网站', async () => {
+    const url = 'https://stashdb.org/performers/22222222-2222-4222-8222-222222222222';
+    const host = await open(props({ entity: performer({ actor_details: { stashdb_url: url,
+      stashdb_links: [{ label: 'Official', url: 'https://example.com/actor' }] } }) }));
+    expect(host.querySelector(`a[href="${url}"]`)).not.toBeNull();
+    const buttons = [...host.querySelectorAll('[data-entity-title] button')];
+    const linksIndex = buttons.findIndex(button => button.getAttribute('aria-label') === translate('StashDB links'));
+    expect(linksIndex).toBeGreaterThan(0);
+    expect(buttons[linksIndex + 1]?.getAttribute('aria-label')).toBe(translate('Edit actor info'));
+    await click(buttons[linksIndex]);
+    expect(document.querySelector('[role=dialog] a')?.getAttribute('href')).toBe('https://example.com/actor');
+    await click([...document.querySelectorAll('[role=dialog] button')].find(button => button.textContent === translate('Close')));
+    await click(buttons[linksIndex + 1]);
+    expect(document.querySelector<HTMLInputElement>('input[type=url]')?.value).toBe(url);
+  });
   it.each(['performer', 'studio'])('%s 显示个人评分均值和偏好计数', async (kind) => {
     const host = await open(props({ kind, entity: performer({ scene_feedback: {
       average_stars: 3.75, rated_count: 2, thumbs_up: 4, thumbs_down: 1,

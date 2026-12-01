@@ -1,5 +1,11 @@
 # 页面路由
 
+`/favorites` 为独立收藏页，使用既有收藏演员资料与 `/api/items?state=orgasm&sort=o&dir=desc`，只列有效视频且记录次数大于零，沿用馆藏分页。侧栏收藏入口首次迁移加入，之后显隐选择由已保存的顺序决定。
+
+演员资料浮层偏好 `actorPopup` 存于浏览器，在「浏览与播放」设置；普通演员导航可打开同源内嵌资料页，父页面不换地址、不卸载。修饰键、中键、外部链接及内嵌页面自己的导航保留原行为。
+
+口味接口的 `window` 支持 `24h`、`7d`、`30d`、`90d`、`180d`、`365d` 和 `all`。评分榜提供 `weighted_stars` 作为排序依据，`average_stars` 和 `rated_count` 保留实际统计值；时间范围由浏览器记忆。
+
 馆藏及资料页的作品卡片使用与列表相同的排序下拉框与方向按钮，名称、时长、体积、入库时间、发行时间、评分、高潮计数、观看次数及观看时间由同一词表提供；默认顺序恢复随机排序。卡片署名与列表演员姓名使用实体资料链接，普通点击沿用应用内导航，多选模式保留作品选择操作。
 
 目录规则的 `actors_from_subfolders` 为布尔值，默认 false，启用时须同时启用 `recursive`。保存和新文件继承均按视频直接所在的子目录名称建立演员关系；规则根目录直属视频和非视频不参与此项关联。关系使用目录规则来源，编辑或移除规则时可统一撤回，其他来源的出演关系保留。目录设置打开前重新读取已保存规则与修订号；新规则的页面默认 `future=true`，已保存值保持原值。
@@ -147,8 +153,8 @@ RSS 条目中的 `images.main` 是主缩略图，`images.previews` 是带独立 
 | `/subscriptions` | 关注管理：关注列表、添加关注、JAV 订阅源 |
 | `/sources` | 来源和凭证：采集来源、访问方式与凭据状态 |
 | `/tasks` | 任务中心与云下载进度 |
-| `/stats` | 统计 |
-| `/taste` | 口味分析 |
+| `/stats` | 侧栏统计：全馆藏演员特征与场景标签、最近看过与最多播放 |
+| `/taste` | 侧栏口味：内部观看、评分与偏好画像 |
 | `/review` | 人工复核 |
 | `/data-cleanup` | 数据管理 |
 | `/duplicates` | 重复文件 |
@@ -183,6 +189,12 @@ RSS 条目中的 `images.main` 是主缩略图，`images.previews` 是带独立 
 ### 演员资料与实体同步
 
 `POST /api/actor-details` 接受 `entity_id` 与 `values`，返回保存后的 `actor_details`；`GET /api/entity` 在演员响应中提供同一资料。字段值为空字符串表示手工留空，`null` 表示使用来源值。写入沿用鉴权、同源与只读端门槛。
+
+`POST /api/actor-details/selected` 接受 1–2000 个不重复的 `entity_ids` 与非空 `values`，整批事务保存所选字段；任一演员或字段无效则全部回滚，不接受共享 `stashdb_url`。演员表单预期校验返回 HTTP 400、`error=actor details invalid` 与可展示的 `message`。
+
+StashDB 演员地址重复绑定时，资料保存响应同时提供 `conflicting_actor: {id, name}`。页面据此预览当前演员与既有演员，不从错误文案解析身份；确认合并沿用所选演员合并接口、备份、来源冲突与证据令牌保护。
+
+`GET /api/actor-merge?mode=selected&actor_ids=…` 返回 2–2000 个明确所选演员的资料、证据令牌与来源冲突。`POST /api/actor-merge` 的 `action=selected` 接受同一所选范围、保留名称、`expected` 与 `confirmed=true`，不要求姓名相似建议命中；身份冲突、过期资料、名称占用、备份与事务校验沿用人工建议合并的门槛。
 
 `POST /api/library-processing` 的 `stashdb_actors` 与 `stashdb_studios` 阶段只同步当前演员或厂牌，沿用任务状态查询、暂停、恢复与停止接口；不扫描媒体或查询作品。
 

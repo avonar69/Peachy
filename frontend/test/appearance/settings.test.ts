@@ -11,6 +11,13 @@ import { DEFAULT_SIDEBAR_ORDER } from '../../src/sidebar';
 beforeEach(() => localStorage.clear());
 
 describe('启动归一化', () => {
+  it('侧栏入口迁移只运行一次，之后保留显隐选择', () => {
+    const initial = normalizeAppSettings({ sidebarOrder: ['', 'flagged', 'manage'] });
+    expect(initial.settings.sidebarOrder).toEqual(['', 'flagged', 'favorites', 'stats', 'taste', 'manage']);
+    expect(initial.migrated).toBe(true);
+    expect(normalizeAppSettings({ sidebarOrder: ['', 'flagged', 'manage'], insightNavigationVersion: 1, favoritesNavigationVersion: 1 }).settings.sidebarOrder)
+      .toEqual(['', 'flagged', 'manage']);
+  });
   it('什么都没存时就是出厂那一套，布尔项各有自己的默认', () => {
     const { settings, migrated } = normalizeAppSettings({});
     expect(migrated).toBe(false);
@@ -89,7 +96,7 @@ describe('数据库那一份落进本地缓存', () => {
     const { store, changed } = stage();
     applySyncedSettings({
       followInitialDays: 7, feedHideSoloCompilations: true, feedHideExcerpts: 'no',
-      searchHistoryLimit: 25, sidebarOrder: ['jav', ''],
+      searchHistoryLimit: 25, sidebarOrder: ['jav', ''], insightNavigationVersion: 1, favoritesNavigationVersion: 1,
     }, changed, store);
     expect(store.value).toMatchObject({
       followInitialDays: 7, feedHideSoloCompilations: true, feedHideExcerpts: true,

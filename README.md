@@ -10,6 +10,25 @@
 
 Peachy is an independent fork of [Peach](https://github.com/peach-mitao/peach), retaining its AGPL-3.0-or-later license and original attribution. This repository’s `master` publishes the custom features below. New upstream changes are reviewed in a separate compatibility PR before inclusion in a release.
 
+## Peachy compared with upstream Peach
+
+Reviewed on December 1, 2026 against upstream [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0), including the v0.60.0–v0.63.0 release notes and the v0.64.0 source. Upstream labels these releases as pre-releases. Peachy follows its own release sequence; its version number does not imply the same upstream base. This is a feature comparison, not a claim that every upstream change is included.
+
+| Area | Original Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| Core library and following | Local/cloud library, player, metadata, creator follows and Taste | Shares this foundation, with the custom additions below |
+| Western metadata | StashDB and ThePornDB metadata/cover support, introduced in v0.61.0 | Extended StashDB confidence review, optional OSHASH, folder actor hints, saved-score quick matching and targeted resync |
+| Actor identities | Catalog profile editing, aliases and artwork | StashDB URL/site-link sync, shared actor editing, duplicate-identity merge entry and backed-up merge workflows |
+| Folder organization | Folder scans, catalog creation and video assignment by search or folder | Persistent studio/series/actor rules, actor names from subfolders, cross-page selection and queued bulk edits |
+| RSS and download clients | Creator connectors and cloud downloads; qBittorrent tracking/import added in v0.62.0 | Custom RSS/Atom history, image previews, feed selection/pagination, debrid queues, SABnzbd, NZBGet and SABconnect++ links |
+| Taste and statistics | Viewing-history Taste analysis | Dedicated sidebar pages, weighted Rated rankings, gender-aware actor traits, all-library tag statistics and remembered time ranges |
+| Favorites and navigation | Library favorites and standard entity browsing | Favorites page with actor portraits and orgasm-count scene ordering; optional actor popup and native tab/context-menu links |
+| Seek previews and scans | Playback previews and library scanning | Per-folder scan switches/timers and targeted new-video timeline jobs with configurable interval/speed/hardware decoding |
+| Recent upstream features | AI library assistant, file browser, notification center, signed differential updates and customizable toolbar | Not included as a complete v0.64.0 upgrade; upstream integration requires separate compatibility review |
+| Desktop packages | Windows x64, Intel macOS and Apple Silicon macOS | Windows x64 and Intel macOS; internal Peach names remain for installation compatibility |
+
+Sources: [upstream releases](https://github.com/peach-mitao/peach/releases), [versioned upstream source](https://github.com/peach-mitao/peach/tree/v0.64.0). A feature omitted from this table is not evidence that either project lacks it.
+
 ## Peachy features
 
 Thumbnail view and list view share a sort dropdown and direction control. Actor names in cards and list rows open the actor's profile.
@@ -75,6 +94,22 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **Cloud download**: search by video code or paste a magnet link, send it to 115 or PikPak and organize the downloaded video into your library automatically.
 - **Add JAV from your browser**: detect or select a video code on JavDB, MissAV, Jable and other sites, then send it to Peach for cloud download and library ingestion. The [userscript](https://github.com/peach-mitao/peach-userscript) is maintained independently by upstream; see [installation and pairing](docs/JAV_BROWSER.md).
 - **Taste preferences**: combine viewing, feedback, your library, browser history, bookmarks and follows to understand your preferences. Read history and bookmarks from supported local browsers in one action, or import HTML bookmarks and Chromium Bookmarks JSON. Stop reading a source or remove it when needed. See [taste data sources](docs/TASTE_SOURCES.md).
+
+**Statistics** and **Taste** are sidebar pages below Flagged. Taste opens on **Peach Interior**, with most-watched Actors, Studios and Scenes, followed by **Rated** and your top 20 actor traits and scene tags. Taste rankings stay expanded and read down each ten-row column. Actor lists and traits follow the saved Actors gender filter by default; each browser can turn this off. Statistics includes all-library actor traits and scene tags and opens its bottom panel on Recently viewed.
+
+Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
+
+Actor URL saves validate changed fields. If the same StashDB identity belongs to another local actor, the form names that actor and directs you to merge duplicates in Manual review. Linked-profile lookup failures are distinguished from name-search failures.
+
+Statistics shows top 20 actor traits in a single column on the left and top 30 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag regardless of capitalization. Country codes display full names, such as RU → Russia. **Most played**, beside Recently viewed, lists scene play rankings; the bottom panel also includes Tag source. Actor-trait menus in Statistics and Taste independently remember selected dimensions in each browser. Taste keeps its viewing and feedback weighting.
+
+On the Actors page, **Select actors** enables checkboxes and **Select all shown**. **Edit selected actors** applies only checked fields to the selection in one transaction. **Merge selected actors** lets you choose the actor name to keep, requires confirmation, saves a backup and blocks conflicting source identities. StashDB URLs are edited individually.
+
+If a StashDB URL is already linked to another actor, **Merge duplicate actors** opens both profiles directly from the save error. Cancel returns to your unsaved form; a confirmed merge opens the resulting actor and keeps the linked URL. Other unsaved profile edits are not applied by merging.
+
+Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
+
+**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
@@ -188,6 +223,25 @@ Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.co
 
 Peachy 是基于 [Peach](https://github.com/peach-mitao/peach) 的独立分支，保留原项目的 AGPL-3.0-or-later 许可证及作者归属。此仓库的 `master` 发布定制功能；最新上游代码通过独立兼容性 PR 评估，未合入的功能不属于当前发行版。
 
+## Peachy 与原版 Peach 对比
+
+核对日期为 2026 年 12 月 1 日，依据上游 [v0.64.0](https://github.com/peach-mitao/peach/releases/tag/v0.64.0)、v0.60.0–v0.63.0 发行说明及 v0.64.0 源码。上游这些版本均标为预发布。Peachy 使用独立版本序列，版本号不代表相同的上游基线；此表描述功能范围，不表示已纳入全部上游更新。
+
+| 范围 | 原版 Peach v0.64.0 | Peachy |
+| --- | --- | --- |
+| 馆藏与关注基础 | 本地与云盘馆藏、播放器、资料、创作者关注和口味分析 | 保留共同基础，并提供下列定制能力 |
+| 欧美资料 | v0.61.0 引入 StashDB、ThePornDB 资料与封面支持 | 扩展 StashDB 置信度复核、可选 OSHASH、目录演员线索、缓存得分快速匹配及定向重同步 |
+| 演员身份 | 名册资料、别名和图片编辑 | StashDB 地址与站点链接同步、批量编辑、重复身份合并入口及带备份的合并流程 |
+| 目录整理 | 目录扫描、创建名册身份、按搜索或目录分配作品 | 持久化厂牌、系列与演员规则，子目录名作为演员，跨页全选及批量编辑排队 |
+| RSS 与下载 | 创作者连接器、云下载；v0.62.0 加入 qBittorrent 跟踪与导入 | 定制 RSS/Atom 历史、图片预览、订阅筛选与分页、debrid 队列、SABnzbd、NZBGet 和 SABconnect++ 链接 |
+| 口味与统计 | 基于观看历史的口味分析 | 独立侧栏入口、评分数量加权排行、性别筛选与演员特征、全馆藏标签统计及时间范围记忆 |
+| 收藏与浏览 | 馆藏收藏和实体浏览 | 收藏演员头像与高潮次数作品排行；可选演员弹窗及浏览器原生标签页、右键链接操作 |
+| 时间轴与扫描 | 播放预览和馆藏扫描 | 每目录扫描开关与定时、新视频定向缩略图任务，可配置间隔、速度及硬件解码 |
+| 上游近期能力 | AI 馆藏助手、文件浏览器、通知中心、签名差量更新及工具栏定制 | 当前并非完整 v0.64.0 升级，纳入上游能力需要独立兼容性评估 |
+| 桌面发行 | Windows x64、Intel macOS 与 Apple Silicon macOS | Windows x64 与 Intel macOS；保留部分 Peach 内部名称以兼容已有安装 |
+
+依据：[上游发行记录](https://github.com/peach-mitao/peach/releases)、[固定版本源码](https://github.com/peach-mitao/peach/tree/v0.64.0)。表中未列出某项功能，不代表任一项目不支持它。
+
 ## Peachy 功能
 
 - **多语言与局域网访问**：默认英文，提供简繁中文、越南语、日语、韩语、德语、西班牙语、法语及葡萄牙语；覆盖设置、任务、诊断与复核界面。支持显式开放局域网连接及普通 HTTP 环境。
@@ -256,6 +310,22 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **云下载**：按番号查找资源或粘贴磁力，提交到 115 或 PikPak，落地后自动整理入库。
 - **浏览器添加 JAV**：在 JavDB、MissAV、Jable 等站点识别或选中番号，一键交给 Peach 云下载入库。[用户脚本](https://github.com/peach-mitao/peach-userscript)由上游独立维护，见[安装与配对](docs/JAV_BROWSER.md)。
 - **口味**：结合观看、反馈、馆藏、浏览历史、书签与关注关系分析偏好。一次读取本机浏览器的历史和书签，也可导入 HTML 书签或 Chromium Bookmarks JSON；来源可停止读取或删除。见[口味数据来源](docs/TASTE_SOURCES.md)。
+
+「统计」与「口味」位于侧栏「已标记」下方。口味默认打开「Peach 内部」，依次展示最多观看的演员、厂牌与场景、评分排行、前二十个演员资料特征与场景标签；口味排行完整展开，每列十项，按列递增。演员榜和特征默认跟随演员页保存的性别筛选，可在每个浏览器单独关闭。统计包含全馆藏演员特征与场景标签，底部面板默认显示最近看过。
+
+演员资料编辑支持 StashDB 演员页地址，重新匹配资料时按已绑定身份直接查询。地址显示在别名下方，同步按钮旁的外链按钮展示来源网站。「重新同步演员」按现有 StashDB 身份补齐外链，不查询场景。
+
+演员地址保存只校验本次修改的字段。相同 StashDB 身份已归属其他本地演员时，表单展示该演员名称，并提示在人工复核中合并重复身份。已绑定资料读取失败与姓名搜索未匹配分别提示。
+
+统计页左侧单列展示前二十项演员特征，右侧单列展示前三十项场景标签。两者按全部有效馆藏视频计数，包括未观看视频，忽略大小写，同一视频的相同特征或标签只计一次。国籍代码展开为完整国家名。底部面板提供最近看过、最多播放与标签来源。统计与口味页的演员特征菜单分别在浏览器记忆选择，口味继续使用观看与反馈权重。
+
+演员页提供多选与全选当前显示项。批量编辑只应用勾选的字段，整批在同一事务内保存；所选演员合并可选择保留的名字，明确确认后备份并合并，来源身份冲突时阻止执行。StashDB 地址逐个编辑。
+
+保存 StashDB 地址遇到重复绑定时，可在错误提示处直接打开两位演员的合并预览。取消后返回未保存的表单；确认合并后打开合并结果并保留来源地址，其他未保存字段不随合并提交。
+
+口味分析范围由浏览器记忆，包含最近二十四小时与最近六个月（一百八十天）。评分榜按当前范围的馆藏平均分加入五个先验评分，公式为「（评分场景数 × 实际均分 ＋ 5 × 馆藏均分）÷（评分场景数 ＋ 5）」；实际均分不变。口味画像省略总结句。
+
+侧栏收藏页横向展示已收藏演员，并按记录次数递减列出有高潮记录的视频。演员、厂牌与场景链接支持浏览器新标签页和右键菜单。「浏览与播放」可开启演员资料大浮层，默认关闭；普通点击在保留原页面位置的情况下展示既有演员资料布局，关闭即返回。中键和修饰键继续使用浏览器原生链接行为。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 

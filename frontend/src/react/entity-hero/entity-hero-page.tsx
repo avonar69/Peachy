@@ -23,7 +23,7 @@ import { FeedNewRow } from '../feed-new/feed-new-row';
 import { Glyph } from './glyph';
 import { FeedSwitch, MorePop } from './hero-pop';
 import { NamePicker } from './name-picker';
-import { ActorDetailsEditor, actorFactRows } from './actor-details';
+import { ActorDetailsEditor, ActorLinks, actorFactRows } from './actor-details';
 import { MetadataRematch } from '../components/metadata-rematch';
 import { SceneFeedbackSummary } from '../components/scene-feedback-summary';
 import {
@@ -77,10 +77,17 @@ export function EntityHeroPage({ kind, name, entity, feedNew, feedHost, actions,
               {entity.id ? <FavoriteButton item={{ entity_id: Number(entity.id), kind, name: entity.canonical_name || name, favorite: entity.favorite }} /> : null}
               {entity.id && (kind === 'performer' || kind === 'studio') ? <MetadataRematch kind={kind} id={Number(entity.id)}
                 onSaved={actions.avatarPicked} receipt={helpers.receipt} /> : null}
+              {kind === 'performer' && entity.id ? <ActorLinks details={entity.actor_details || {}} /> : null}
               {kind === 'performer' && entity.id ? <ActorDetailsEditor entityId={Number(entity.id)} details={entity.actor_details || {}}
-                iconOnly onSaved={actions.avatarPicked} receipt={helpers.receipt} /> : null}
+                  iconOnly onSaved={actions.avatarPicked} receipt={helpers.receipt}
+                  onMerged={result => {
+                    if (result.id === Number(entity.id)) actions.avatarPicked();
+                    actions.openEntity('performer', result.name);
+                  }} /> : null}
             </div>
             <AliasLine kind={kind} entity={entity} actions={actions} />
+            {kind === 'performer' && entity.actor_details?.stashdb_url ? <a className="block break-all text-caption-1-regular text-text-secondary underline"
+              href={String(entity.actor_details.stashdb_url)} target="_blank" rel="noopener noreferrer">{entity.actor_details.stashdb_url}</a> : null}
             {entity.related_identities?.length ? (
               <div className="flex min-w-0 flex-wrap gap-2 text-caption-1-regular text-text-secondary">
                 {/* 账号名常是一长串无空格的英文，窄屏下得能在任意处折行。 */}
