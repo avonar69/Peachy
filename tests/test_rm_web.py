@@ -1197,7 +1197,7 @@ class WebDataTests(unittest.TestCase):
             "/api/follow/source", "/api/follow/resolve", "/api/follow/credential",
             "/api/follow/author-alias", "/api/follow/creator", "/api/follow/schedule",
             "/api/taste/refresh", "/api/taste/source", "/api/settings",
-            "/api/entity-name", "/api/entity-alias", "/api/actor-details",
+            "/api/entity-name", "/api/entity-alias", "/api/actor-details", "/api/actor-details/selected",
             "/api/scene-metadata", "/api/rematch-metadata", "/api/actor-merge",
             "/api/organize/preview", "/api/organize/apply", "/api/organize/rollback",
             "/api/feeds/check", "/api/feeds/source", "/api/feeds/discovery",
