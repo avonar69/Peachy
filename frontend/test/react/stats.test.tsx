@@ -21,7 +21,7 @@ import { StatsPage } from '../../src/react/stats/stats-page';
 import { buttonNamed, click, mount, mountRoot } from './render';
 
 // 客户端是模块级的单例（所有 React 根共用一个），用例之间不清就互相喂数据。
-afterEach(() => queryClient.clear());
+afterEach(() => { queryClient.clear(); localStorage.removeItem('peach.actor-traits.statistics.v1') });
 
 /* Query 派发更新用的是它自己抓住的那个真 `setTimeout(0)`，假时钟推不动它：推完时钟
    断言到的还是上一帧的 DOM。用例里改成当场派发。 */
@@ -90,6 +90,21 @@ async function open(data: StatsData | null = payload(), props = legacyProps()) {
     <QueryClientProvider client={queryClient}><StatsPage {...props} /></QueryClientProvider>);
   return { fetcher, props, ...mounted };
 }
+
+it('全馆藏特征和演员各占一列，最多播放单独切换，标签包含未观看场景', async () => {
+  const { host } = await open(payload({ library_rankings: {
+    actors: [{ id: 1, name: 'Actor A', plays: 2, scenes: 5 }], scenes: [{ id: 2, name: 'Played Scene', plays: 7 }],
+    traits: { hair_color: [{ name: 'BLONDE', dimension: '发色', score: 5, peach_items: 5 }] },
+    scene_tags: [{ name: 'Unwatched tag', peach_items: 1 }],
+  } }));
+  expect(host.querySelector('[aria-label="演员特征统计"]')?.textContent).toContain('BLONDE');
+  expect(host.querySelector('a[href="/assets/2"]')).toBeNull();
+  const tabs = [...host.querySelectorAll('[aria-label="统计维度"] [role=tab]')];
+  await click(tabs.find(tab => tab.textContent === '最多播放'));
+  expect(host.querySelector('a[href="/assets/2"]')?.textContent).toBe('Played Scene');
+  await click(tabs.find(tab => tab.textContent === '内容标签'));
+  expect(host.textContent).toContain('Unwatched tag');
+});
 
 const tabNamed = (root: ParentNode, name: string) =>
   [...root.querySelectorAll<HTMLElement>('[role=tab]')].find((tab) => tab.textContent?.includes(name)) ?? null;

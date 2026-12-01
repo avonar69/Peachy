@@ -27,7 +27,7 @@ import { ActivityHeat } from '../charts/heat-card';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
 import { ExpandableRanking } from '../components/expandable-ranking';
-import { RankingColumns } from '../components/ranking-columns';
+import { ActorTraitFilter, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
 import { Note } from '../components/note';
 import { Page } from '../components/page';
 import { Progress } from '../components/progress';
@@ -321,6 +321,7 @@ function MetricTab(
 }
 
 export function StatsPage(props: StatsProps) {
+  const [traits, setTraits] = useActorTraits('statistics');
   const stats = useQuery({ queryKey: STATS_KEY, queryFn: ({ signal }) => fetchStats(signal) });
   const data = stats.data;
   if (!data) {
@@ -383,25 +384,48 @@ export function StatsPage(props: StatsProps) {
       </Tabs>
       {/* 旧 `.insightpanel`：整块一张 16px 的填充卡，页签是卡内顶上那条分段控件。 */}
       <div className="inline-grid min-w-0 gap-5 lg:grid-cols-2">
-        {(['actors', 'scenes'] as const).map(kind => <section key={kind} className={CARD} aria-label={kind === 'actors' ? '演员馆藏排行' : '场景播放排行'}>
-          <h3 className="text-title-2-medium">{kind === 'actors' ? '演员' : '场景'} · Top 20</h3>
-          <RankingColumns>{(data.library_rankings?.[kind] || []).map((row, index) => <li key={row.id} className="flex min-w-0 items-center gap-3">
+        <section className={CARD} aria-label="演员馆藏排行">
+          <h3 className="text-title-2-medium"><span>演员</span> · Top 20</h3>
+          <ol className="flex min-w-0 flex-col gap-3">{(data.library_rankings?.actors || []).map((row, index) => <li key={row.id} className="flex min-w-0 items-center gap-3">
             <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
-            <a className="min-w-0 grow break-words hover:underline" href={kind === 'actors' ? entityPath('performer', row.name, row.id) : `/assets/${row.id}`}>{row.name}</a>
-            <small className="shrink-0 text-text-secondary">{kind === 'actors' ? `${row.scenes || 0} 个场景` : `${row.plays} 次播放`}</small>
-          </li>)}</RankingColumns>
-        </section>)}
+            <a className="min-w-0 grow break-words hover:underline" href={entityPath('performer', row.name, row.id)}>{row.name}</a>
+            <small className="shrink-0 text-text-secondary">{`${row.scenes || 0} 个场景`}</small>
+          </li>)}</ol>
+        </section>
+        <section className={CARD} aria-label="演员特征统计">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-title-2-medium"><span>演员特征</span> · Top 20</h3>
+            <ActorTraitFilter selected={traits} onChange={setTraits} />
+          </div>
+          <ol className="flex min-w-0 flex-col gap-3">{selectedActorTraits(data.library_rankings?.traits, [], traits).map((row, index) =>
+            <li key={`${row.trait}:${row.name}`} className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
+              <span className="min-w-0 grow break-words">{row.name}<small className="block text-text-secondary">{row.dimension}</small></span>
+              <small className="shrink-0 text-text-secondary">{`${row.peach_items || 0} 个场景`}</small>
+            </li>)}</ol>
+          {!traits.length ? <p className="text-text-secondary">选择要显示的演员特征。</p> : null}
+        </section>
       </div>
       <Tabs defaultSelectedKey="recent" className={`${cardClass({ padding: 'none' })} flex flex-col`}>
         <div className="px-4 pt-3">
           <SegmentedTabList aria-label="统计维度" className={SEGMENTED_TRACK}>
             <Tab id="tags" className={SEGMENT}>内容标签</Tab>
             <Tab id="recent" className={SEGMENT}>最近看过</Tab>
+            <Tab id="played" className={SEGMENT}>最多播放</Tab>
             <Tab id="sources" className={SEGMENT}>标签来源</Tab>
           </SegmentedTabList>
         </div>
-        <TabPanel id="tags" className="px-4 pt-3.5 pb-4"><TagRanking tags={data.top_tags} {...props} /></TabPanel>
+        <TabPanel id="tags" className="px-4 pt-3.5 pb-4"><TagRanking tags={data.library_rankings?.scene_tags
+          ? data.library_rankings.scene_tags.map(row => ({ k: row.name, n: row.peach_items || 0, cat: 'genre' })) : data.top_tags} {...props} /></TabPanel>
         <TabPanel id="recent" className="px-4 pt-3.5 pb-4"><RecentWatches rows={data.recent} /></TabPanel>
+        <TabPanel id="played" className="px-4 pt-3.5 pb-4">
+          <ol className="flex min-w-0 flex-col gap-3" aria-label="场景播放排行">{(data.library_rankings?.scenes || []).map((row, index) =>
+            <li key={row.id} className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
+              <a className="min-w-0 grow break-words hover:underline" href={`/assets/${row.id}`}>{row.name}</a>
+              <small className="shrink-0 text-text-secondary">{`${row.plays} 次播放`}</small>
+            </li>)}</ol>
+        </TabPanel>
         <TabPanel id="sources" className="px-4 pt-3.5 pb-4">
           <TagSources sources={data.tag_source} videos={data.attribution.videos} />
         </TabPanel>

@@ -41,6 +41,7 @@ import type { TasteProps } from '../bundle';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
 import { RankingColumns } from '../components/ranking-columns';
+import { ActorTraitFilter, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
 import { LEGACY_AVATAR_IMG } from '../components/legacy-avatar';
 import { TaskProgress } from '../components/task-progress';
 import { Note } from '../components/note';
@@ -228,6 +229,9 @@ function DimensionPanels(
 /** 口味总结：一句结论、几条要点，加上点进去就能做的事。 */
 function AnalysisCard({ data, onSignal, navigate }:
 { data: TasteData } & Pick<TasteProps, 'onSignal' | 'navigate'>) {
+  const [traits, setTraits] = useActorTraits('taste');
+  const actorRows = selectedActorTraits(data.tastes?.actor_traits, data.tastes?.actors || [], traits);
+  const tastes = { actors: actorRows, scenes: data.tastes?.scenes || [] };
   const analysis = data.analysis || {};
   const confidence = analysis.confidence || {};
   const leads = [
@@ -256,8 +260,9 @@ function AnalysisCard({ data, onSignal, navigate }:
             {kind === 'actors' ? <RiEyeLine aria-hidden className="size-5" /> : <RiPriceTag3Line aria-hidden className="size-5" />}
             {kind === 'actors' ? '演员' : '场景'}<span className="ml-auto text-caption-1-regular text-text-secondary">Top 20</span>
           </h4>
-          {data.tastes?.[kind]?.length ? <RankingColumns>
-            {data.tastes[kind].slice(0, 20).map((row, index) => <li key={`${row.dimension || ''}:${row.name}`} className="flex min-w-0 items-center gap-3">
+          {kind === 'actors' ? <div className="mb-3"><ActorTraitFilter selected={traits} onChange={setTraits} /></div> : null}
+          {tastes[kind].length ? <RankingColumns>
+            {tastes[kind].slice(0, 20).map((row, index) => <li key={`${row.dimension || ''}:${row.name}`} className="flex min-w-0 items-center gap-3">
               <span className="w-5 shrink-0 text-title-2-medium tabular-nums text-text-tertiary">{index + 1}</span>
               <div className="flex min-w-0 grow flex-col gap-1">
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
@@ -267,10 +272,13 @@ function AnalysisCard({ data, onSignal, navigate }:
                   <span className="shrink-0 text-caption-1-regular text-text-secondary">{`${row.peach_items || 0} 个场景`}</span>
                 </div>
                 {row.dimension ? <small className="text-caption-1-regular text-text-secondary">{row.dimension}</small> : null}
-                <Progress label={row.name} value={row.score || 0} max={Math.max(1, data.tastes?.[kind]?.[0]?.score || 0)} />
+                <Progress label={row.name} value={row.score || 0} max={Math.max(1, tastes[kind][0]?.score || 0)} />
               </div>
             </li>)}
-          </RankingColumns> : <EmptyState shell="plain" icon={RiCompassLine} title="仍在发现你的口味">{kind === 'actors' ? '观看并完善演员资料，发现喜欢的特征。' : NO_PEACH_TAG_HINT}</EmptyState>}
+          </RankingColumns> : <EmptyState shell="plain" icon={RiCompassLine}
+            title={kind === 'actors' && !traits.length ? '选择要显示的演员特征。' : '仍在发现你的口味'}>
+            {kind === 'actors' ? traits.length ? '观看并完善演员资料，发现喜欢的特征。' : null : NO_PEACH_TAG_HINT}
+          </EmptyState>}
         </section>)}
       </div>
       {analysis.points?.length ? (

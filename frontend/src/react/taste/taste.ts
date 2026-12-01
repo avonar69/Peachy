@@ -18,6 +18,7 @@ import type { ActivityCounts } from '../charts/heat';
 import { queryClient } from '../query';
 import { playedFor } from '../stats/stats';
 import { actorGenderSelection } from '../../actor-genders';
+import type { ActorTraitGroups } from '../components/actor-trait-filter';
 
 export const TASTE_GENDER_KEY = 'peach.taste-follow-actor-genders.v1';
 export function followsActorGenders(): boolean {
@@ -125,7 +126,7 @@ export interface CreatorFlow { source: string; target: string; value: number }
 
 /** `/api/taste` 的响应。字段与 `web_stats.q_taste` 对齐。 */
 export interface TasteData {
-  tastes?: { actors: RankRow[]; scenes: RankRow[] };
+  tastes?: { actors: RankRow[]; scenes: RankRow[]; actor_traits?: ActorTraitGroups };
   browsers?: BrowserSource[];
   summary?: TasteSummary;
   coverage?: TasteCoverage;

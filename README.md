@@ -80,6 +80,8 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
+Statistics shows top actors in one column beside top actor traits in another. Trait and content-tag counts cover every active library video, including unwatched videos, with each video counted once per trait or tag. **Most played**, beside Recently viewed, lists the scene play rankings. Actor-trait menus in Statistics and Taste independently remember the selected dimensions in each browser; hiding a dimension fills the top 20 from the remaining selections. Taste keeps its viewing and feedback weighting.
+
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
 Scanning, follow updates and new-release metadata collection save their progress and continue unfinished items after the app restarts. See [task recovery](docs/OPERATIONS.md#长时任务断点续跑) for recovery boundaries.
@@ -264,6 +266,8 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 「统计」与「口味」位于侧栏「已标记」下方。口味默认打开「Peach 内部」，依次展示最多观看的演员、厂牌与场景、评分排行、前二十个演员资料特征与场景标签；排行完整展开，每列十项，按列递增。演员榜和特征默认跟随演员页保存的性别筛选，可在每个浏览器单独关闭。统计包含全馆藏演员和场景排行，底部面板默认显示最近看过。
 
 演员资料编辑支持 StashDB 演员页地址，重新匹配资料时按已绑定身份直接查询。地址显示在别名下方，同步按钮旁的外链按钮展示来源网站。「重新同步演员」按现有 StashDB 身份补齐外链，不查询场景。
+
+统计页将演员排行与演员特征排行分成左右两个单列面板。特征及内容标签按全部有效馆藏视频计数，包括未观看视频，同一视频的相同特征或标签只计一次。「最多播放」位于「最近看过」右侧，展示场景播放排行。统计与口味页的演员特征菜单分别在浏览器记忆选择；隐藏某一维度后，由其余维度补足前二十项。口味继续使用观看与反馈权重。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 

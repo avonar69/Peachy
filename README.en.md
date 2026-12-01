@@ -78,6 +78,8 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
+Statistics shows top actors in one column beside top actor traits in another. Trait and content-tag counts cover every active library video, including unwatched videos, with each video counted once per trait or tag. **Most played**, beside Recently viewed, lists the scene play rankings. Actor-trait menus in Statistics and Taste independently remember the selected dimensions in each browser; hiding a dimension fills the top 20 from the remaining selections. Taste keeps its viewing and feedback weighting.
+
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
 Scanning, follow updates and new-release metadata collection save their progress and continue unfinished items after the app restarts. See [task recovery](docs/OPERATIONS.md#长时任务断点续跑) for recovery boundaries.

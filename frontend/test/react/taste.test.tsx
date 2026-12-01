@@ -21,6 +21,7 @@ import {
 } from '../../src/react/taste/taste';
 import { TasteRadar } from '../../src/react/taste/charts';
 import { TastePage } from '../../src/react/taste/taste-page';
+import { selectedActorTraits } from '../../src/react/components/actor-trait-filter';
 
 import { choose, click, mount, mountRoot, settle } from './render';
 
@@ -29,6 +30,7 @@ afterEach(() => {
   queryClient.clear();
   localStorage.removeItem(TASTE_GENDER_KEY);
   localStorage.removeItem('peach.actor-genders.v1');
+  localStorage.removeItem('peach.actor-traits.taste.v1');
 });
 
 /* Query 派发更新用的是它自己抓住的那个真 `setTimeout(0)`，假时钟推不动它：推完时钟
@@ -192,6 +194,16 @@ it('内部榜单提供厂牌、场景和评分入口，口味两栏各最多二�
   expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('ol')[1]?.children).toHaveLength(2);
   expect(host.textContent).toContain('4.5 / 5');
   expect(host.querySelector('[data-scene-feedback]')).not.toBeNull();
+});
+
+it('隐藏身高后由其余特征补足二十项，全部关闭显示空列表', () => {
+  const groups = { height: Array.from({ length: 20 }, (_, i) => ({ name: String(150 + i), trait: 'height', score: 100 - i })),
+    hair_color: Array.from({ length: 20 }, (_, i) => ({ name: `Hair ${i}`, trait: 'hair_color', score: 20 - i })) };
+  expect(selectedActorTraits(groups, [], ['height', 'hair_color'])[0]?.trait).toBe('height');
+  const filtered = selectedActorTraits(groups, [], ['hair_color']);
+  expect(filtered).toHaveLength(20);
+  expect(filtered.every(row => row.trait === 'hair_color')).toBe(true);
+  expect(selectedActorTraits(groups, [], [])).toEqual([]);
 });
 
 it('演员性别跟随默认开启，开关在浏览器中记忆并切换请求', async () => {

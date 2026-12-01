@@ -26,7 +26,7 @@ def _assets(connection, since):
     return assets
 
 
-def _evidence(connection, assets, entities, actors):
+def _evidence(connection, assets, entities, actors, *, behavior=True):
     """按场景去除重复关系并汇总资料维度。"""
     links = defaultdict(set)
     for row in connection.execute('SELECT DISTINCT asset_id,entity_id FROM asset_entity'):
@@ -39,7 +39,7 @@ def _evidence(connection, assets, entities, actors):
     tag_items = defaultdict(set)
     profiles = {}
     for aid, asset in assets.items():
-        weight = _positive_behavior_score(asset, exclude_disliked=True)
+        weight = _positive_behavior_score(asset, exclude_disliked=True) if behavior else 1
         for eid in links[aid]:
             kind = entities[eid]['kind']
             if kind == 'performer' and eid not in actors:
@@ -62,10 +62,13 @@ def _evidence(connection, assets, entities, actors):
                     if aid not in trait_items[dimension]:
                         trait_scores[dimension] += weight
                         trait_items[dimension].add(aid)
+    trait_keys = {label: key for key, label in TRAITS.items()}
+    trait_rows = [dict(name=value, dimension=label, trait=trait_keys[label], score=round(score, 2),
+                      peach_items=len(trait_items[(label, value)]))
+                  for (label, value), score in sorted(trait_scores.items(), key=lambda pair: (-pair[1], pair[0]))]
     return plays, Counter(eid for group in links.values() for eid in group), {
-        'actors': [dict(name=value, dimension=label, score=round(score, 2),
-                        peach_items=len(trait_items[(label, value)]))
-                   for (label, value), score in sorted(trait_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:20]],
+        'actors': trait_rows[:20],
+        'actor_traits': {key: [row for row in trait_rows if row['trait'] == key][:20] for key in TRAITS},
         'scenes': [dict(name=entities[eid]['canonical_name'], entity_id=eid,
                        score=round(score, 2), peach_items=len(tag_items[eid]))
                    for eid, score in sorted(tag_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:20]],

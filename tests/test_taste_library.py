@@ -95,10 +95,26 @@ class TasteLibraryTests(unittest.TestCase):
         with self.database.write_transaction() as connection:
             connection.execute("INSERT INTO asset(id,location,path,name,medium) VALUES(99,'local','R:\\unwatched.mp4','Unwatched','video')")
             upsert_asset_entity(connection, kind='performer', name='Unwatched Actor', asset_id=99, role='performer', source='test')
+            upsert_asset_entity(connection, kind='tag', name='Unwatched Tag', asset_id=99, role='tag', source='test')
+            upsert_asset_entity(connection, kind='performer', name='Actor A', asset_id=99, role='performer', source='test', update_entity_metadata=False)
             view = rankings(connection)
         self.assertIn(99, [row['id'] for row in view['scenes']])
         self.assertIn('Unwatched Actor', [row['name'] for row in view['actors']])
-        self.assertEqual(next(row['scenes'] for row in view['actors'] if row['name'] == 'Actor A'), 4)
+        self.assertEqual(next(row['scenes'] for row in view['actors'] if row['name'] == 'Actor A'), 5)
+        self.assertEqual(view['traits']['eye_color'][0]['peach_items'], 5)
+        self.assertEqual(view['traits']['eye_color'][0]['score'], 5)
+        self.assertIn('Unwatched Tag', [row['name'] for row in view['scene_tags']])
+        self.assertNotIn('Unwatched Tag', [row['name'] for row in self.view()['tastes']['scenes']])
+
+    def test_each_trait_dimension_has_twenty_candidates(self):
+        with self.database.write_transaction() as connection:
+            for index in range(30):
+                eid = upsert_asset_entity(connection, kind='performer', name=f'Actor {index}', asset_id=1, role='performer', source='test')
+                connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({
+                    'stashdb_profile': {'height': 150 + index, 'hair_color': f'Hair {index}'}}), eid))
+        view = self.view()['tastes']
+        self.assertEqual(len(view['actor_traits']['height']), 20)
+        self.assertEqual(len(view['actor_traits']['hair_color']), 20)
 
     def test_browser_actor_signals_follow_the_selected_gender(self):
         with self.database.write_transaction() as connection:
