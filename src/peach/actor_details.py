@@ -131,11 +131,8 @@ def sync(connection, entity_id, performer):
                 "VALUES(?,?,?,'stashdb:alias',1)", (entity_id, alias, normalize_entity_name(alias)))
 
 
-def write(contract, body, *, connection=None):
-    entity_id = body.get('entity_id')
-    if type(entity_id) is not int or entity_id < 1:
-        raise ValueError('Choose an actor from your library.')
-    values = body.get('values')
+def _clean_values(values):
+    """校验并规范化可编辑资料，空值表示撤销手动覆盖。"""
     if not isinstance(values, dict) or set(values) - {*FIELDS, 'stashdb_url'}:
         raise ActorDetailsError('Enter valid actor details.')
     cleaned = {}
@@ -159,6 +156,14 @@ def write(contract, body, *, connection=None):
             if not value.isdigit() or not 1 <= int(value) <= maximum:
                 raise ActorDetailsError('Enter a valid height or career year.')
         cleaned[key] = value
+    return cleaned
+
+
+def write(contract, body, *, connection=None):
+    entity_id = body.get('entity_id')
+    if type(entity_id) is not int or entity_id < 1:
+        raise ValueError('Choose an actor from your library.')
+    cleaned = _clean_values(body.get('values'))
     from contextlib import nullcontext
     owns_transaction = connection is None
     with contract.database.write_transaction() if owns_transaction else nullcontext(connection) as connection:

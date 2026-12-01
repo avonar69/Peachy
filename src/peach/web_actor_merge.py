@@ -25,17 +25,22 @@ def _public(contract, actor):
     return {'id': actor['id'], 'name': actor['canonical_name'], 'scenes': actor['count'], 'aliases': actor['aliases'], 'has_image': path.is_file()}
 
 
+def _selected_preview(contract, identifiers):
+    """预览明确选择的演员及其来源冲突，附带合并时校验的身份令牌。"""
+    identifiers = _selected_ids(identifiers)
+    with contract.read_connection() as connection:
+        actors = actor_merge.actors(connection)
+        if any(identifier not in actors for identifier in identifiers):
+            raise ValueError('请选择馆藏中的演员')
+        chosen = [actors[identifier] for identifier in identifiers]
+        return {'actors': [{**_public(contract, actor), 'token': actor_merge.token(connection, actor['id'])} for actor in chosen],
+            'conflicts': actor_merge.conflicts(chosen)}
+
+
 def q_actor_merge(contract, args):
     from . import web_actor_merge_batch
     if args.get('mode') == 'selected':
-        identifiers = _selected_ids(args.get('actor_ids'))
-        with contract.read_connection() as connection:
-            actors = actor_merge.actors(connection)
-            if any(identifier not in actors for identifier in identifiers):
-                raise ValueError('请选择馆藏中的演员')
-            chosen = [actors[identifier] for identifier in identifiers]
-            return {'actors': [{**_public(contract, actor), 'token': actor_merge.token(connection, actor['id'])} for actor in chosen],
-                'conflicts': actor_merge.conflicts(chosen)}
+        return _selected_preview(contract, args.get('actor_ids'))
     if args.get('mode') in ('automatic', 'ignore_groups'):
         return web_actor_merge_batch.preview(contract, args.get('actor_ids'), ignore=args.get('mode') == 'ignore_groups')
     if args.get('mode') == 'history':
