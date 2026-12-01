@@ -340,6 +340,7 @@ describe('设计决定：作品卡、管理页与复核', () => {
       const cards = page.locator('#grid [data-media-card][data-id]');
       await cards.nth(1).waitFor({ timeout: 15_000 });
       await page.locator('[data-manage-lede] [data-empty-trash]').waitFor({ timeout: 15_000 });
+      await page.locator('#selectMode').click();
       for (const at of [0, 1]) await cards.nth(at).click({ modifiers: ['Control'], position: { x: 20, y: 20 } });
       await page.locator('[data-batch-dock] [data-selection-dock]').waitFor({ timeout: 10_000 });
       await settle(page);
@@ -558,9 +559,10 @@ describe('设计决定：作品卡、管理页与复核', () => {
           opened.page.locator('#postSetupTutorial .post-setup-notification'),
         ]);
         await settle(opened.page);
-        /* 批量条只在有选中项时才画：Ctrl 点两张卡进多选，再在浮条中心点取最上层元素。窄屏上它
+        /* 批量条只在有选中项时才画：在选择模式点两张卡，再在浮条中心点取最上层元素。窄屏上它
            横跨整行，一定落在教程卡上；宽屏上两者不在同一处，这一条只在窄屏量。 */
         const cards = opened.page.locator('#grid [data-media-card][data-id]');
+        await opened.page.locator('#selectMode').click();
         for (const at of [0, 1]) await cards.nth(at).click({ modifiers: ['Control'], position: { x: 20, y: 20 } });
         await opened.page.locator('[data-batch-dock] [data-selection-dock]').waitFor({ timeout: 10_000 });
         await settle(opened.page);
