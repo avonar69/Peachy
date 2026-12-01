@@ -11,6 +11,7 @@ import { countryName } from '../../core/countries';
 import { ACTOR_GENDERS } from '../../actor-genders';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { RiEditLine, RiLinksLine } from '@remixicon/react';
+import { ActorMergeDialog, type ActorMergeResult } from '../components/actor-merge-dialog';
 
 export const ACTOR_FIELDS = [
   ['gender', 'Gender'],
@@ -40,27 +41,38 @@ export function actorFactRows(details: ActorDetails): FactRow[] {
     text: start || end ? `${translate(end ? 'Retired' : 'Active')} (${start || '—'} – ${end || translate('Present')})` : '—', tone: 'plain' as const }] }, ...values];
 }
 
-export function ActorDetailsEditor({ entityId, details, onSaved, receipt, iconOnly = false }: {
+export function ActorDetailsEditor({ entityId, details, onSaved, onMerged, receipt, iconOnly = false }: {
   entityId: number; details: ActorDetails; onSaved(): void; receipt(message: string): void; iconOnly?: boolean;
+  onMerged?(result: ActorMergeResult): void;
 }) {
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<ActorDetails>({});
+  const [conflict, setConflict] = useState<{ id: number; name: string } | null>(null);
+  const [merging, setMerging] = useState(false);
   const action = useAction();
   const save = (reset = false) => {
+    setConflict(null);
     const changed = Object.fromEntries(ACTOR_FIELDS.filter(([key]) => reset || String(values[key] || '') !== String(details[key] || ''))
       .map(([key]) => [key, reset ? null : String(values[key] || '')]));
     void action.run('save', signal => apiSend('/api/actor-details', { entity_id: entityId, values: changed }, 'POST', signal), () => {
       setOpen(false); onSaved(); receipt('Actor details saved.');
     }, cause => {
-      const body = cause instanceof ApiError ? cause.body as { error?: string; message?: string } | null : null;
+      const body = cause instanceof ApiError ? cause.body as { error?: string; message?: string; conflicting_actor?: { id: number; name: string } } | null : null;
+      const actor = body?.error === 'actor details invalid' ? body.conflicting_actor : null;
+      if (actor && Number.isSafeInteger(actor.id) && actor.id > 0 && actor.id !== entityId && typeof actor.name === 'string') setConflict(actor);
       action.setError(body?.error === 'actor details invalid' && typeof body.message === 'string'
         ? body.message : errorMessage(cause));
     });
   };
   return <>
     <Button type="button" variant="secondary" iconOnly={iconOnly} size={iconOnly ? 'small' : 'medium'} leadingIcon={iconOnly ? RiEditLine : undefined}
-      aria-label="Edit actor info" title={translate('Edit actor info')} onClick={() => { setValues(details); action.setError(''); setOpen(true); }}>{iconOnly ? null : 'Edit actor info'}</Button>
-    <ModalFrame isOpen={open} onOpenChange={setOpen} width="form" label="Edit actor info">
+      aria-label="Edit actor info" title={translate('Edit actor info')} onClick={() => { setValues(details); setConflict(null); action.setError(''); setOpen(true); }}>{iconOnly ? null : 'Edit actor info'}</Button>
+    {merging && conflict ? <ActorMergeDialog ids={[entityId, conflict.id]} onClose={() => setMerging(false)}
+      note="Unsaved profile edits are not applied by merging." onMerged={result => {
+        setMerging(false); setOpen(false); setConflict(null); receipt('Actor changes saved.');
+        if (onMerged) onMerged(result); else onSaved();
+      }} /> : null}
+    <ModalFrame isOpen={open && !merging} onOpenChange={setOpen} width="form" label="Edit actor info">
       <form className="flex min-w-0 flex-col gap-4 p-5" onSubmit={event => { event.preventDefault(); save(); }}>
         <h2 className="text-title-2-medium">Edit actor info</h2>
         {ACTOR_FIELDS.map(([key, label]) => key === 'gender' ? <Select key={key} aria-label="Gender"
@@ -69,8 +81,12 @@ export function ActorDetailsEditor({ entityId, details, onSaved, receipt, iconOn
           {ACTOR_GENDERS.map(([value, text]) => <SelectItem key={value} id={value} textValue={text}>{text}</SelectItem>)}
         </Select> : <Input key={key} label={label}
           type={key === 'stashdb_url' ? 'url' : key === 'birth_date' ? 'date' : key === 'height' || key.startsWith('career_') ? 'number' : 'text'}
-          value={String(values[key] || '')} onChange={value => setValues(previous => ({ ...previous, [key]: value }))} />)}
+          value={String(values[key] || '')} onChange={value => {
+            setValues(previous => ({ ...previous, [key]: value }));
+            if (key === 'stashdb_url') { setConflict(null); action.setError(''); }
+          }} />)}
         {action.error ? <p role="alert">{action.error}</p> : null}
+        {conflict ? <Button type="button" variant="secondary" onClick={() => setMerging(true)}>Merge duplicate actors</Button> : null}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => save(true)} {...busyProps(action.busy === 'save')}>Use synced info</Button>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>

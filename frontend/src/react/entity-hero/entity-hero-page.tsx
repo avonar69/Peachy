@@ -79,7 +79,11 @@ export function EntityHeroPage({ kind, name, entity, feedNew, feedHost, actions,
                 onSaved={actions.avatarPicked} receipt={helpers.receipt} /> : null}
               {kind === 'performer' && entity.id ? <ActorLinks details={entity.actor_details || {}} /> : null}
               {kind === 'performer' && entity.id ? <ActorDetailsEditor entityId={Number(entity.id)} details={entity.actor_details || {}}
-                iconOnly onSaved={actions.avatarPicked} receipt={helpers.receipt} /> : null}
+                  iconOnly onSaved={actions.avatarPicked} receipt={helpers.receipt}
+                  onMerged={result => {
+                    if (result.id === Number(entity.id)) actions.avatarPicked();
+                    actions.openEntity('performer', result.name);
+                  }} /> : null}
             </div>
             <AliasLine kind={kind} entity={entity} actions={actions} />
             {kind === 'performer' && entity.actor_details?.stashdb_url ? <a className="block break-all text-caption-1-regular text-text-secondary underline"

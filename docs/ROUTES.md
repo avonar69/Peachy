@@ -186,6 +186,8 @@ RSS 条目中的 `images.main` 是主缩略图，`images.previews` 是带独立 
 
 `POST /api/actor-details/selected` 接受 1–2000 个不重复的 `entity_ids` 与非空 `values`，整批事务保存所选字段；任一演员或字段无效则全部回滚，不接受共享 `stashdb_url`。演员表单预期校验返回 HTTP 400、`error=actor details invalid` 与可展示的 `message`。
 
+StashDB 演员地址重复绑定时，资料保存响应同时提供 `conflicting_actor: {id, name}`。页面据此预览当前演员与既有演员，不从错误文案解析身份；确认合并沿用所选演员合并接口、备份、来源冲突与证据令牌保护。
+
 `GET /api/actor-merge?mode=selected&actor_ids=…` 返回 2–2000 个明确所选演员的资料、证据令牌与来源冲突。`POST /api/actor-merge` 的 `action=selected` 接受同一所选范围、保留名称、`expected` 与 `confirmed=true`，不要求姓名相似建议命中；身份冲突、过期资料、名称占用、备份与事务校验沿用人工建议合并的门槛。
 
 `POST /api/library-processing` 的 `stashdb_actors` 与 `stashdb_studios` 阶段只同步当前演员或厂牌，沿用任务状态查询、暂停、恢复与停止接口；不扫描媒体或查询作品。

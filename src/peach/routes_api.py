@@ -361,7 +361,8 @@ def api_post(
             status_code=409,
         )
     except ActorDetailsError as exc:
-        return JSONResponse({'error': 'actor details invalid', 'message': str(exc)}, status_code=400)
+        return JSONResponse({'error': 'actor details invalid', 'message': str(exc),
+            **({'conflicting_actor': exc.conflicting_actor} if exc.conflicting_actor else {})}, status_code=400)
     except (TypeError, ValueError) as exc:
         return JSONResponse({"error": f"{type(exc).__name__}: {exc}"}, status_code=400)
     except Exception:

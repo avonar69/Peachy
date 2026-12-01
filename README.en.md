@@ -84,6 +84,8 @@ Statistics shows top 20 actor traits in a single column on the left and top 30 s
 
 On the Actors page, **Select actors** enables checkboxes and **Select all shown**. **Edit selected actors** applies only checked fields to the selection in one transaction. **Merge selected actors** lets you choose the actor name to keep, requires confirmation, saves a backup and blocks conflicting source identities. StashDB URLs are edited individually.
 
+If a StashDB URL is already linked to another actor, **Merge duplicate actors** opens both profiles directly from the save error. Cancel returns to your unsaved form; a confirmed merge opens the resulting actor and keeps the linked URL. Other unsaved profile edits are not applied by merging.
+
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
 Scanning, follow updates and new-release metadata collection save their progress and continue unfinished items after the app restarts. See [task recovery](docs/OPERATIONS.md#长时任务断点续跑) for recovery boundaries.

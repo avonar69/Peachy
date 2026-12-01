@@ -16,6 +16,10 @@ FIELDS = ('gender', 'birth_date', 'career_start_year', 'career_end_year', 'heigh
 class ActorDetailsError(ValueError):
     """演员表单可直接展示的校验原因。"""
 
+    def __init__(self, message, *, conflicting_actor=None):
+        super().__init__(message)
+        self.conflicting_actor = conflicting_actor
+
 
 def stashdb_identity(value):
     """只接收 StashDB 演员页并归一化身份。"""
@@ -37,12 +41,13 @@ def _bind_url(connection, entity_id, value):
     if value is None:
         return
     remote = stashdb_identity(value) if value else ''
-    conflict = connection.execute("SELECT e.canonical_name FROM entity_external_ref x JOIN entity e ON e.id=x.entity_id "
+    conflict = connection.execute("SELECT e.id,e.canonical_name FROM entity_external_ref x JOIN entity e ON e.id=x.entity_id "
         "WHERE x.provider='stashdb' AND x.external_kind='performer' AND x.external_id=? AND x.entity_id<>?",
         (remote, entity_id)).fetchone() if remote else None
     if conflict:
-        raise ActorDetailsError(f'This StashDB performer is already linked to "{conflict[0]}". '
-            'Merge the duplicate actors in Manual review before linking this URL.')
+        raise ActorDetailsError(f'This StashDB performer is already linked to "{conflict[1]}". '
+            'Review and merge the duplicate actors to use this URL.',
+            conflicting_actor={'id': conflict[0], 'name': conflict[1]})
     connection.execute("DELETE FROM entity_external_ref WHERE entity_id=? AND provider='stashdb' "
         "AND external_kind='performer'", (entity_id,))
     if remote:

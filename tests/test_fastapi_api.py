@@ -1740,6 +1740,14 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {'error': 'actor details invalid', 'message': reason})
 
+    async def test_actor_identity_conflict_returns_merge_target(self):
+        from peach.actor_details import ActorDetailsError
+        actor = {'id': 42, 'name': 'Existing Actor'}
+        with patch('peach.routes_api.web_contract.dispatch_api_post', side_effect=ActorDetailsError('Duplicate actor.', conflicting_actor=actor)):
+            response = await self.client.post('/api/actor-details?t=secret', json={'entity_id': 1, 'values': {}})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['conflicting_actor'], actor)
+
     async def test_preference_is_an_independent_authenticated_write(self):
         denied = await self.client.post(
             "/api/preference", json={"id": 1, "liked": True, "reason": "镜头自然"},

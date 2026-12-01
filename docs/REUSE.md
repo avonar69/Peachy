@@ -1,5 +1,7 @@
 # 复用清单
 
+地址重复绑定与演员名册共用 `ActorMergeDialog`，预览和提交沿用 `mode=selected`、`action=selected` 及既有备份事务。资料校验通过结构化 `conflicting_actor` 传递身份；合并后使客户端查询过期并按返回名称打开保留的演员，取消保留编辑草稿，不自动提交其他手工字段。
+
 演员名册多选复用 `PeopleGrid`、BoardUI Checkbox、`SelectionDock` 与 `ModalFrame`。共享资料编辑调用 `actor_details.write` 的同一校验，在单一事务内处理明确选择的演员；身份地址不共用。任意所选演员合并复用 `web_actor_merge` 的证据令牌、来源冲突检查、SQLite 备份、头像恢复和实体关系迁移，仅明确确认的 `action=selected` 不要求姓名建议命中。
 
 内部偏好复用 `actor_details.gender_filter` 的性别口径与 `actor_details.public` 的来源、手工覆盖和旧资料回落；评分榜复用 `web_entity_feedback.summaries` 的场景去重及厂牌层级关系。前端复用 BoardUI Tabs、Switch、共享名次列表、评分摘要和 Progress。场景标签与演员特征使用既有正向观看和反馈权重，同一场景的相同特征只计一次；未新增依赖或数据表。
