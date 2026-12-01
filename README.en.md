@@ -86,6 +86,10 @@ On the Actors page, **Select actors** enables checkboxes and **Select all shown*
 
 If a StashDB URL is already linked to another actor, **Merge duplicate actors** opens both profiles directly from the save error. Cancel returns to your unsaved form; a confirmed merge opens the resulting actor and keeps the linked URL. Other unsaved profile edits are not applied by merging.
 
+Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
+
+**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
+
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
 Scanning, follow updates and new-release metadata collection save their progress and continue unfinished items after the app restarts. See [task recovery](docs/OPERATIONS.md#长时任务断点续跑) for recovery boundaries.

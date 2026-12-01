@@ -25,6 +25,17 @@ from support.ledger import fresh_ledger
 
 
 class WebDataTests(unittest.TestCase):
+    def test_recorded_orgasm_filter_orders_only_recorded_videos(self):
+        with self.contract.write_transaction() as connection:
+            connection.execute("UPDATE asset SET o_count=2,medium='video',disposal=NULL WHERE id=1")
+            connection.execute("UPDATE asset SET o_count=5,medium='video',disposal=NULL WHERE id=2")
+        rows = rm_web.q_items(self.contract, {'state': 'orgasm', 'sort': 'o', 'dir': 'desc', 'limit': '10'})['items']
+        self.assertEqual([row['id'] for row in rows], [2, 1])
+        with self.contract.write_transaction() as connection:
+            connection.execute("UPDATE asset SET o_count=0 WHERE id=2")
+        rows = rm_web.q_items(self.contract, {'state': 'orgasm', 'sort': 'o', 'dir': 'desc', 'limit': '10'})['items']
+        self.assertEqual([row['id'] for row in rows], [1])
+
     def test_recycle_bin_reasons_round_trip_and_restore_clears_them(self):
         for reason in ("manual", "junk", "duplicate", "missing"):
             rm_web.w_batch(self.contract, {"ids": [1], "operation": "dispose", "disposal_reason": reason})

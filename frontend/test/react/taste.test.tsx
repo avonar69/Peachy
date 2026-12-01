@@ -17,7 +17,7 @@ import {
   DEFAULT_WINDOW, FLOW_VIEWBOX, flowGraph, historySpan, prefetchTaste, radarRows, RANK_MAX, rankDetail,
   TASTE_IMPORT_URL, TASTE_REFRESH_URL, TASTE_SOURCE_URL, TASTE_URL, tasteDimensions, topScores,
   type TasteData, type TasteJob,
-  TASTE_GENDER_KEY, storeTasteDashboard, tasteKey,
+  TASTE_GENDER_KEY, storeTasteDashboard, tasteKey, TASTE_WINDOW_KEY, savedTasteWindow, saveTasteWindow,
 } from '../../src/react/taste/taste';
 import { TasteRadar } from '../../src/react/taste/charts';
 import { TastePage } from '../../src/react/taste/taste-page';
@@ -30,6 +30,7 @@ import { choose, click, mount, mountRoot, settle } from './render';
 afterEach(() => {
   queryClient.clear();
   localStorage.removeItem(TASTE_GENDER_KEY);
+  localStorage.removeItem(TASTE_WINDOW_KEY);
   localStorage.removeItem('peach.actor-genders.v1');
   localStorage.removeItem('peach.actor-traits.taste.v1');
 });
@@ -37,6 +38,13 @@ afterEach(() => {
 /* Query 派发更新用的是它自己抓住的那个真 `setTimeout(0)`，假时钟推不动它：推完时钟
    断言到的还是上一帧的 DOM。用例里改成当场派发。 */
 notifyManager.setScheduler((notify) => notify());
+
+it('分析范围在浏览器记忆，非法存储回到全部时间', () => {
+  expect(savedTasteWindow()).toBe('all');
+  saveTasteWindow('24h'); expect(savedTasteWindow()).toBe('24h');
+  saveTasteWindow('180d'); expect(savedTasteWindow()).toBe('180d');
+  localStorage.setItem(TASTE_WINDOW_KEY, 'invalid'); expect(savedTasteWindow()).toBe('all');
+});
 
 const payload = (overrides: Partial<TasteData> = {}): TasteData => ({
   summary: {
@@ -150,7 +158,7 @@ const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 
 /** 按可见文字找那一枚控件。名次行与线索行都是整行一个按钮。 */
 const rowNamed = (root: ParentNode, text: string) =>
-  [...root.querySelectorAll('button')].find((button) => button.textContent?.includes(text)) ?? null;
+  [...root.querySelectorAll('button,a')].find((button) => button.textContent?.includes(text)) ?? null;
 
 /** 原生文件框在 happy-dom 里点不出 change：直接把选中的文件放上去再派发。 */
 const choosePeachFile = (input: HTMLInputElement, chosen: File) => act(async () => {

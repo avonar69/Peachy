@@ -171,6 +171,9 @@ function ListIdentity({ item, props, disabled }: { item: MediaItem; props: Catal
   const name = props.helpers.displayName(item, item.name || '').trim() || '未命名作品';
   const who = item.creator || item.studio;
   const open = (event: MouseEvent<HTMLElement>) => {
+    if (disabled) { event.preventDefault(); return; }
+    if (!props.selectMode && (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)) return;
+    event.preventDefault();
     if (props.selectMode || event.shiftKey || event.ctrlKey || event.metaKey) {
       props.actions.toggleSelection(item.id, event.shiftKey); return;
     }
@@ -179,13 +182,14 @@ function ListIdentity({ item, props, disabled }: { item: MediaItem; props: Catal
   };
   return <div data-list-identity="">
     <div data-list-layout="">
-      <button type="button" data-list-open="" data-list-picture="" disabled={disabled} aria-label={`打开 ${name}`} onClick={open}>
+      <a href={`/assets/${item.id}`} data-list-open="" data-list-picture="" aria-disabled={disabled || undefined} aria-label={`打开 ${name}`} onClick={open}>
         <MediaBadges item={item} compact />{artwork.html
-          ? <ArtSlot artwork={artwork} relayout={root => relayoutCovers(root, 'small')} /> : <span>无预览</span>}</button>
-      <span data-list-text=""><button type="button" data-list-open="" data-list-name="" disabled={disabled} title={name} onClick={open}>{name}</button>
+          ? <ArtSlot artwork={artwork} relayout={root => relayoutCovers(root, 'small')} /> : <span>无预览</span>}</a>
+      <span data-list-text=""><a href={`/assets/${item.id}`} data-list-open="" data-list-name="" aria-disabled={disabled || undefined} title={name} onClick={open}>{name}</a>
         <span data-list-byline="">{item.performers?.length ? item.performers.map((actor, index) => <span key={`${actor}:${index}`}>
           {index ? '、' : ''}<a href={entityPath('performer', actor, item.performer_entities?.[index]?.id)}
             aria-disabled={disabled || undefined} onClick={event => {
+              if (!disabled && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
               event.preventDefault(); event.stopPropagation();
               if (disabled) return;
               if (props.selectMode || event.shiftKey || event.ctrlKey || event.metaKey) props.actions.toggleSelection(item.id, event.shiftKey);

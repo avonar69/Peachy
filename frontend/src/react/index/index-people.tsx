@@ -5,7 +5,8 @@
  * 小图按原尺寸摆再糊一圈底），页面不重画一遍；原尺寸取图与补底规则在
  * `web/css/01-base.css` 的 `[data-person-ring]`，量图的是 `installCardArt` 挂在文档上的 `load` 监听。
  * 格底、头像框、首字与读数的配色在同目录的 `index-people.css`。 */
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type MouseEvent } from 'react';
+import { entityPath } from '@peach/legacy/core';
 import { Chip } from '@/components/base/badges/chip';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 
@@ -37,12 +38,17 @@ const CELL = 'relative flex h-full w-full cursor-pointer flex-col gap-2 p-3 text
 const Rss = spriteGlyph('rss');
 
 function Cell(
-  { name, readout, big, children, following, summary, onPress, ...data }:
-  { name: string; readout: string; big: boolean; children: ReactNode; summary?: ReactNode; following?: boolean; onPress(): void }
+  { name, readout, big, children, following, summary, onPress, href, ...data }:
+  { name: string; readout: string; big: boolean; children: ReactNode; summary?: ReactNode; following?: boolean; href?: string; onPress(): void }
     & Record<`data-${string}`, string>,
 ) {
+  const Element = href ? 'a' : 'button';
   return (
-    <button type="button" {...data} data-index-cell="" onClick={onPress}
+    <Element type={href ? undefined : 'button'} href={href} {...data} data-index-cell="" onClick={(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
+      if (href && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+      if (href) event.preventDefault();
+      onPress();
+    }}
       className={cardClass({
         radius: 'plain', padding: 'none', interactive: true,
         className: `${CELL} ${big ? 'items-stretch text-left' : 'items-center text-center'}`,
@@ -54,7 +60,7 @@ function Cell(
       <span data-index-name="" className="text-body-medium wrap-anywhere text-text-primary">{name}</span>
       <span data-index-readout="" className="text-caption-1-regular">{readout}</span>
       {summary}
-    </button>
+    </Element>
   );
 }
 
@@ -79,6 +85,7 @@ export function PeopleGrid(
           <div key={`${entityKind}:${item.entity_id || item.k}`} className="relative min-w-0">
           {selection && item.entity_id ? <div className="absolute top-2 left-2 z-3"><Checkbox aria-label={`Select ${item.k}`} isSelected={selection.picked.has(item.entity_id)} onChange={() => selection.toggle(item.entity_id!)} /></div> : null}
           <Cell data-k={item.k} data-kind={entityKind} name={item.k} readout={`${personReadout(kind, item)}${item.identity_labels?.length ? ' · ' + item.identity_labels.join(' / ') : ''}`}
+            href={entityPath(entityKind, item.k, item.entity_id)}
             big={big} following={item.following} summary={<SceneFeedbackSummary value={item.scene_feedback} />} onPress={() => props.openEntity(entityKind, item.k)}>
             <Ring html={avatar.html} face={avatar.face} company={company} big={big} />
           </Cell>

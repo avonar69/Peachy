@@ -42,11 +42,23 @@ export const TASTE_REFRESH_KEY = ['taste', 'refresh'] as const;
 
 /** 分析范围。值就是 `/api/taste?window=` 收的那几个。 */
 export const TASTE_WINDOWS = [
+  ['24h', 'Last 24 hours'],
   ['7d', '最近 7 天'], ['30d', '最近 30 天'], ['90d', '最近 90 天'],
+  ['180d', 'Last 6 months'],
   ['365d', '最近一年'], ['all', '全部时间'],
 ] as const;
 
 export const DEFAULT_WINDOW = 'all';
+export const TASTE_WINDOW_KEY = 'peach.taste-window.v1';
+export function savedTasteWindow(): string {
+  try {
+    const value = localStorage.getItem(TASTE_WINDOW_KEY);
+    return TASTE_WINDOWS.some(([key]) => key === value) ? value! : DEFAULT_WINDOW;
+  } catch { return DEFAULT_WINDOW; }
+}
+export function saveTasteWindow(value: string): void {
+  try { localStorage.setItem(TASTE_WINDOW_KEY, value); } catch { /* 当前页面保留选择。 */ }
+}
 
 /** 排行里的一行。`entity_id` 与 `has_avatar` 决定画哪一级图，`peach_items` 决定点不点得动。 */
 export interface RankRow {
@@ -68,6 +80,7 @@ export interface RankRow {
   asset_id?: number;
   play_count?: number | null;
   average_stars?: number;
+  weighted_stars?: number;
   rated_count?: number;
   thumbs_up?: number;
   thumbs_down?: number;

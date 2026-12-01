@@ -6,7 +6,7 @@
  *
  * 分析范围带在 `queryKey` 上（`['taste', window]`），切换时 `keepPreviousData` 留住上一份：
  * 这一屏的结构不变，只有数在变，退回骨架等于把已经读到的东西收走再放回来。范围本身是
- * 组件状态，不进地址栏：路由仍归遗留壳，进这一页就是从「全部时间」重新看一遍。这一页不设
+ * 浏览器持久偏好，不进地址栏。这一页不设
  * `staleTime`，所以换到哪个范围都重取一趟——导入或移除之后回到先前看过的范围，读到的是写
  * 之后的数，而不是缓存里那份写之前的。
  *
@@ -24,7 +24,7 @@ import { Popover, Tab, TabPanel, Tabs } from 'react-aria-components';
 import { MenuDialog as Dialog } from '../components/menu-dialog';
 
 import { avatarInner } from '@peach/card-art';
-import { firstGrapheme, fmtSize, siteMarkUrl } from '@peach/legacy/core';
+import { entityPath, firstGrapheme, fmtSize, siteMarkUrl } from '@peach/legacy/core';
 import { confirmModal } from '@peach/legacy/ui';
 
 import { Button } from '@/components/base/buttons/button';
@@ -57,7 +57,7 @@ import { ActivityHeat } from '../charts/heat-card';
 import { CreatorSankey, RankedBars, TasteRadar } from './charts';
 import { BrowserSources, SOURCE_TILE } from './browser-sources';
 import {
-  DEFAULT_WINDOW, fetchTaste, fetchTasteJob, historySpan, IDLE_POLL_MS, importTasteExport, radarRows,
+  savedTasteWindow, saveTasteWindow, fetchTaste, fetchTasteJob, historySpan, IDLE_POLL_MS, importTasteExport, radarRows,
   rankDetail, rankShares, removeTasteSource, startTasteRefresh, tasteDate, tasteDimensions, tasteHours,
   tasteKey, TASTE_REFRESH_KEY, TASTE_WINDOWS, type RankRow, type TasteData, type TasteJob,
   followsActorGenders, TASTE_GENDER_KEY, storeTasteDashboard,
@@ -186,10 +186,14 @@ function RankList({ rows, kind, visual, empty, onSignal, navigate }: RankListPro
           return (
             <li key={`${row.name}:${index}`} className="min-w-0">
               {clickable
-                ? <button type="button" onClick={() => onSignal(kind, row.name)}
+                ? <a href={entityPath(kind, row.name, row.entity_id)} onClick={event => {
+                    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                      event.preventDefault(); onSignal(kind, row.name);
+                    }
+                  }}
                     className={`${shape} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring`}>
                     {body}
-                  </button>
+                  </a>
                 : row.asset_id ? <a href={`/assets/${row.asset_id}`} className={shape}
                     onClick={(event) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && navigate) {
                       event.preventDefault(); navigate(`/assets/${row.asset_id}`);
@@ -244,9 +248,6 @@ function AnalysisCard({ data, onSignal, navigate }:
     <section className={CARD} aria-label="口味画像">
       <header className="flex flex-col gap-2">
         <h3 className="text-title-2-medium text-text-primary">口味画像</h3>
-        {/* 结论句是这张卡的主角：旧 `.tasteleads .tastelede p` 是 20/30 的主文字色，比正文
-            大一档、限宽 64ch。「有多少把握」是它的注脚，旧版就是一句灰字配一枚 8px 圆点。 */}
-        <p className="max-w-prose text-title-2-regular wrap-anywhere text-text-primary">{analysis.headline || '你的偏好，一眼看见'}</p>
         {confidence.label ? <p className="flex flex-wrap items-center gap-2 text-body-2-regular text-text-secondary">
           <i aria-hidden className={`size-2 shrink-0 rounded-full ${confidence.level === 'high'
             ? 'bg-status-lime-text'
@@ -434,7 +435,7 @@ function SourceList(
 
 export function TastePage(props: TasteProps) {
   const { onSignal, navigate, toast, onboarding } = props;
-  const [range, setRange] = useState(DEFAULT_WINDOW);
+  const [range, setRange] = useState(savedTasteWindow);
   const [evidence, setEvidence] = useState(onboarding ? 'browser' : 'peach');
   const [followGenders, setFollowGenders] = useState(followsActorGenders);
   const genders = followGenders ? actorGenderSelection() : 'all';
@@ -524,7 +525,7 @@ export function TastePage(props: TasteProps) {
           </TabList>
           <div className="flex flex-wrap items-center gap-2">
             <Select aria-label="分析范围" selectedKey={range}
-              onSelectionChange={(key) => { if (key !== null) setRange(String(key)) }}>
+                onSelectionChange={(key) => { if (key !== null) { setRange(String(key)); saveTasteWindow(String(key)); } }}>
               {TASTE_WINDOWS.map(([key, name]) => <SelectItem key={key} id={key}>{name}</SelectItem>)}
             </Select>
             <HistoryActions busy={running || refresh.isPending || load.isPending}
@@ -624,6 +625,7 @@ export function TastePage(props: TasteProps) {
               { id: 'scenes', name: '场景', props: { rows: rank.watched_scenes || [], kind: '', visual: 'none', empty: '观看场景后，这里会列出最多播放的场景。' } },
             ]} />
           <h3 className="text-title-2-medium text-text-primary">评分排行</h3>
+          <p className="text-caption-1-regular text-text-secondary">Ranked by a weighted score using five library-average ratings. Actual averages and rated scene counts are shown.</p>
           <DimensionPanels label="最高评分" onSignal={onSignal} panels={[
             { id: 'performers', name: '演员', props: { rows: rank.rated_performers || [], kind: 'performer', visual: 'entity', empty: '评价场景后，这里会列出演员的平均评分。' } },
             { id: 'studios', name: '厂牌', props: { rows: rank.rated_studios || [], kind: 'studio', visual: 'entity', empty: '评价场景后，这里会列出厂牌的平均评分。' } },

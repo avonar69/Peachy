@@ -1,7 +1,7 @@
 /** 应用导航的完整词表；默认可见顺序由 sidebar 的持久偏好决定。 */
 export type SidebarKey = '' | 'performers' | 'studios' | 'tags' | 'jav' | 'flagged' | 'playlists'
   | 'follow' | 'immerse' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
-  | 'follow-manage' | 'quality' | 'activity';
+  | 'follow-manage' | 'quality' | 'activity' | 'favorites';
 export type ManagementKey = 'stats' | 'taste' | 'review' | 'cleanup' | 'trash' | 'follow'
   | 'quality' | 'activity' | 'configuration';
 export type NavigationItem<Key extends string = string> = readonly [key: Key, label: string, glyph: string];
@@ -13,6 +13,7 @@ export const SIDEBAR_ITEMS = [
   ['tags', '标签', 'tags'],
   ['jav', 'JAV', 'jav'],
   ['flagged', '已标记', 'bookmark'],
+  ['favorites', 'Favorites', 'star'],
   ['stats', '统计', 'chart'],
   ['taste', '口味', 'heart'],
   ['playlists', '播放列表', 'playlist'],

@@ -88,6 +88,8 @@ def _rankings(connection, payload, entities, actors, plays, item_counts, assets,
                     peach_items=item_counts[eid], play_count=score)
 
     ranks = payload.setdefault('rankings', {})
+    ratings_in_window = [row['rating'] / 20 for row in assets.values() if row.get('rating') and 0 < row['rating'] <= 100]
+    prior_mean = sum(ratings_in_window) / len(ratings_in_window) if ratings_in_window else 3
     names = {entity['canonical_name'].casefold(): eid for eid, entity in entities.items() if entity['kind'] == 'performer'}
     for key in ('performers', 'browser_performers', 'peach_performers'):
         for row in ranks.get(key, []):
@@ -102,8 +104,11 @@ def _rankings(connection, payload, entities, actors, plays, item_counts, assets,
         ratings = summaries(connection, kind, ids, since=since)
         rated = [{**entity_row(eid, stat['average_stars']), **stat, 'play_count': None, 'peach_items': stat['rated_count']}
                  for eid, stat in ratings.items() if stat['rated_count']]
+        for row in rated:
+            row['weighted_stars'] = (row['rated_count'] * row['average_stars'] + 5 * prior_mean) / (row['rated_count'] + 5)
+            row['score'] = row['weighted_stars']
         ranks['rated_' + suffix] = sorted(rated, key=lambda row: (
-            -row['average_stars'], -row['rated_count'], row['name'], row['entity_id']))[:20]
+            -row['weighted_stars'], -row['rated_count'], row['name'], row['entity_id']))[:20]
     ranks['watched_scenes'] = [dict(name=row['title'] or row['code'] or str(row['id']),
         asset_id=row['id'], score=row['play_count'], play_count=row['play_count'], peach_items=1)
         for row in sorted(assets.values(), key=lambda row: (-(row['play_count'] or 0), row['id']))

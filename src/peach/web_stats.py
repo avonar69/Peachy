@@ -45,7 +45,7 @@ def q_search_history(contract: WebContract, limit: int = 10):
     return {"items": [row["query"] for row in rows]}
 
 
-TASTE_WINDOWS = {"all": None, "7d": 7, "30d": 30, "90d": 90, "365d": 365}
+TASTE_WINDOWS = {"all": None, "24h": 1, "7d": 7, "30d": 30, "90d": 90, "180d": 180, "365d": 365}
 
 
 def _taste_since(window: str) -> str | None:
@@ -59,13 +59,13 @@ def taste_inputs(contract: WebContract, window: str) -> tuple:
     """`q_taste` 读到的账本之外的东西的版本，给 `cached_until_changed` 当键。
 
     浏览历史库、分析清单与导入目录由 `scripts/taste_history.py` 在进程外写；榜单上的
-    圆头像读头像目录。有时间窗的视图起点每天滑一格，按日期重算一次。
+    圆头像读头像目录。二十四小时窗口按小时更新，其余时间窗口按日期更新。
     """
     return (store_version(contract.taste_history_store),
             path_version(contract.taste_history_manifest),
             path_version(contract.taste_history_import_root),
             path_version(contract.avatar_root),
-            (_taste_since(window) or "")[:10])
+            (_taste_since(window) or "")[:13 if window == '24h' else 10])
 
 
 #: 口味榜里会出圆头像的两排，以及页面上读得到它们的那几个榜单键。标签榜和网站榜

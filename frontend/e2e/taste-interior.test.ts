@@ -43,7 +43,7 @@ describe('内部偏好与口味', () => {
       await page.getByText('跟随演员页面的性别筛选', { exact: true }).click();
       await changed;
       await page.getByRole('tablist', { name: 'Peach 口味维度' }).getByRole('tab', { name: '厂牌', exact: true }).click();
-      await page.getByRole('button', { name: /Studio A/ }).waitFor();
+      await page.getByRole('link', { name: /Studio A/ }).waitFor();
       await page.getByRole('tab', { name: '场景', exact: true }).click();
       assert.equal(await page.getByRole('link', { name: /Scene A/ }).getAttribute('href'), '/assets/33');
       await page.getByText('4.5 / 5', { exact: true }).waitFor();
@@ -80,6 +80,12 @@ describe('内部偏好与口味', () => {
       assert.doesNotMatch(await englishActors.innerText(), /[\u3400-\u9fff]/);
       assert.doesNotMatch(await englishScenes.innerText(), /[\u3400-\u9fff]/);
       await page.screenshot({ path: `../build/taste-interior-en-${viewport.name}.png`, fullPage: true });
+      for (const key of ['24h', '180d']) {
+        await page.locator('#stats select').first().selectOption(key, { force: true });
+        await page.waitForFunction(value => localStorage.getItem('peach.taste-window.v1') === value, key);
+        await page.reload(); await settle(page);
+        assert.ok(requests.at(-1)?.includes(`window=${key}`));
+      }
       assert.deepEqual(problems, []);
     } finally { await page.context().close(); }
   });

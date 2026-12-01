@@ -12,6 +12,33 @@ from peach.taste_history import build_taste_dashboard, import_history_exports
 
 
 class TasteLibraryTests(unittest.TestCase):
+    def test_rated_rankings_use_scene_count_without_changing_average(self):
+        with self.database.write_transaction() as connection:
+            for aid in range(100, 131):
+                score = 96 if aid < 120 else 100 if aid == 120 else 40
+                connection.execute("INSERT INTO asset(id,location,path,name,medium,rating) VALUES(?,'local',?,?,'video',?)",
+                    (aid, f'R:\\rated-{aid}.mp4', f'rated-{aid}', score))
+                if aid <= 120:
+                    name = 'Consistent' if aid < 120 else 'One Perfect'
+                    for kind in ('performer', 'studio'):
+                        upsert_asset_entity(connection, kind=kind, name=name, asset_id=aid, role=kind, source='test')
+        ranks = self.view()['rankings']
+        for key in ('rated_performers', 'rated_studios'):
+            rows = ranks[key]
+            self.assertEqual(rows[0]['name'], 'Consistent')
+            self.assertEqual(rows[0]['average_stars'], 4.8)
+            self.assertEqual(rows[0]['rated_count'], 20)
+            perfect = next(row for row in rows if row['name'] == 'One Perfect')
+            self.assertEqual(perfect['average_stars'], 5)
+            self.assertGreater(rows[0]['weighted_stars'], perfect['weighted_stars'])
+
+    def test_taste_windows_include_one_day_and_six_months(self):
+        from datetime import UTC, datetime, timedelta
+        from peach.web_stats import _taste_since
+        now = datetime.now(UTC)
+        self.assertLess(abs((now - datetime.fromisoformat(_taste_since('24h')) - timedelta(days=1)).total_seconds()), 3)
+        self.assertLess(abs((now - datetime.fromisoformat(_taste_since('180d')) - timedelta(days=180)).total_seconds()), 3)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

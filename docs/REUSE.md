@@ -1,5 +1,9 @@
 # 复用清单
 
+演员资料浮层复用现有资料页与 BoardUI Modal，在同源内嵌浏览上下文中保留资料卡和作品区，外层页面不卸载；应用级 `openEntity` 与普通演员链接共用入口，中键、修饰键和外部地址不拦截。收藏页复用 `library-shortcuts`、`CatalogGridPage` 和 `state_predicate`，只查询已有记录次数的视频；未新增依赖或数据表。
+
+评分榜复用既有去重场景均分与数量，以当前分析范围的全部已评分视频均分作为五个评分的先验；排序值与展示均分分别保存。时间范围沿用 UTC 截点，二十四小时窗口按小时更新缓存版本；范围选择存于浏览器。
+
 地址重复绑定与演员名册共用 `ActorMergeDialog`，预览和提交沿用 `mode=selected`、`action=selected` 及既有备份事务。资料校验通过结构化 `conflicting_actor` 传递身份；合并后使客户端查询过期并按返回名称打开保留的演员，取消保留编辑草稿，不自动提交其他手工字段。
 
 演员名册多选复用 `PeopleGrid`、BoardUI Checkbox、`SelectionDock` 与 `ModalFrame`。共享资料编辑调用 `actor_details.write` 的同一校验，在单一事务内处理明确选择的演员；身份地址不共用。任意所选演员合并复用 `web_actor_merge` 的证据令牌、来源冲突检查、SQLite 备份、头像恢复和实体关系迁移，仅明确确认的 `action=selected` 不要求姓名建议命中。

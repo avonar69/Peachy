@@ -168,6 +168,7 @@ export interface ManagedOpenProps extends Record<ConfigurationPath, { section?: 
   '/jav': { tab: string; readOnly: boolean };
   '/stats': { configurable: boolean };
   '/taste': { onboarding: boolean };
+  '/favorites': Record<string, never>;
   '/review': { category: string; readOnly: boolean; readOnlyMessage: string; writerUrl: string };
   '/data-cleanup': Record<string, never>;
   '/duplicates': Record<string, never>;

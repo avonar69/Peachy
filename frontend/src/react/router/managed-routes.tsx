@@ -64,7 +64,8 @@ import { SidebarSurface } from '../sidebar/sidebar-island';
 import { StageSurface } from '../stage/stage';
 import { prefetchStats } from '../stats/stats';
 import { StatsPage } from '../stats/stats-page';
-import { DEFAULT_WINDOW, prefetchTaste } from '../taste/taste';
+import { savedTasteWindow, prefetchTaste } from '../taste/taste';
+import { FavoritesPage } from '../favorites/favorites-page';
 import { TastePage } from '../taste/taste-page';
 import { CatalogMatch } from './pages/catalog';
 import { FollowMatch, PlaylistsMatch } from './pages/follow';
@@ -117,6 +118,11 @@ const configurationRoute = (path: ConfigurationPath): ManagedRoute<ManagedOpenPr
 });
 
 export const MANAGED_ROUTES: ManagedRouteTable = {
+  '/favorites': {
+    element: <ManagedMatch path="/favorites" />,
+    prefetch: async () => {},
+    page: (_open, actions) => <FavoritesPage grid={actions.grid} openEntity={actions.openEntity} />,
+  },
   '/jav': {
     element: <ManagedMatch path="/jav" />,
     prefetch: (open, signal) => prefetchJav(open.tab, signal),
@@ -133,8 +139,7 @@ export const MANAGED_ROUTES: ManagedRouteTable = {
   },
   '/taste': {
     element: <ManagedMatch path="/taste" />,
-    /* 首屏取的是「全部时间」那一份：分析范围是组件状态，每次进这一页都从它开始。 */
-    prefetch: (_open, signal) => prefetchTaste(DEFAULT_WINDOW, signal),
+    prefetch: (_open, signal) => prefetchTaste(savedTasteWindow(), signal),
     /* 总结里的下一步动作按路径走（`taste_history.py` 给的），路由树里没有的交壳的路由表。 */
     page: (open, actions, go) => (
       <TastePage onSignal={actions.openTasteSignal} navigate={go} toast={(message) => actions.receipt(message)}

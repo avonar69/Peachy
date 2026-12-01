@@ -1170,6 +1170,8 @@ PRESENT_ASSET_CLAUSE = "AND COALESCE(a.disposal,'')<>'vanished' "
 #: 必须用同一份口径：否则「已标记」页会列出全库的人物、厂牌和标签，点进去却是空的。
 def state_predicate(state: str) -> str:
     """返回这个状态对应的 SQL 谓词（已加括号，不含 `AND`）；未知状态返回空串。"""
+    if state == "orgasm":
+        return "(a.medium='video' AND COALESCE(a.o_count,0)>0)"
     if state == "fresh":
         return "((a.play_count IS NULL OR a.play_count=0) AND a.feedback IS NULL)"
     if state == "played":

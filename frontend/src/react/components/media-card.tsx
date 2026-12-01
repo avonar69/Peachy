@@ -213,6 +213,9 @@ function VideoCard({ item, variant, layout, selected, selectMode, seekSeconds, h
     const target = event.target as HTMLElement;
     const el = card.current;
     if (!el) return;
+    const link = target.closest('a[href]');
+    if (link && !selectMode && (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)) return;
+    if (link) event.preventDefault();
     if (selectMode || event.shiftKey || event.ctrlKey || event.metaKey) {
       event.preventDefault();
       actions.toggleSelection(item.id, event.shiftKey);
@@ -234,6 +237,8 @@ function VideoCard({ item, variant, layout, selected, selectMode, seekSeconds, h
 
   const pic = (
     <div data-media-pic="" style={{ '--card-ratio': String(cardRatio(item, variant, layout)) } as CSSProperties}>
+      {!selectMode ? <a data-media-preview-link="" href={item.follow_item_id ? `/posts/${item.follow_item_id}` : `/assets/${item.id}`}
+        aria-label={`Open ${shownName} in browser`} /> : null}
       {artwork.html
         ? <ArtSlot artwork={artwork} identity={identity} relayout={(root) => relayoutCovers(root, size)} />
         : <span data-media-nopic="">无预览</span>}
@@ -273,16 +278,16 @@ function VideoCard({ item, variant, layout, selected, selectMode, seekSeconds, h
       data-part-seed={parts ? parts.seed_id : undefined} data-stacked={stacked ? '' : undefined}
       data-pending-delete={item.disposal === 'trash' ? '' : undefined} data-selected={selected ? '' : undefined}
       onClick={click} onMouseDown={suppressShiftTextSelection}>
-      <button type="button" data-media-open="" data-open=""
+      <a href={item.follow_item_id ? `/posts/${item.follow_item_id}` : `/assets/${item.id}`} data-media-open="" data-open=""
         aria-label={`打开 ${shownName}${editions ? '版本' : parts ? '分卷' : '详情'}`} />
       {stacked ? <div data-media-stack="">{pic}</div> : pic}
       <div data-media-meta="">
         {avatar}
         <div data-media-text="">
-          <button type="button" data-media-title="" data-open=""
+          <a href={item.follow_item_id ? `/posts/${item.follow_item_id}` : `/assets/${item.id}`} data-media-title="" data-open=""
             dangerouslySetInnerHTML={item.disposal === 'trash' ? undefined : { __html: titleHtml }}>
             {item.disposal === 'trash' ? <span data-media-title-text="" dangerouslySetInnerHTML={{ __html: titleHtml }} /> : null}
-          </button>
+          </a>
           <div data-media-byline="">
             {who}
             {item.why ? <span data-media-why="">{item.why}</span> : null}

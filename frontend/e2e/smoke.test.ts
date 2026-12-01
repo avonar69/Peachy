@@ -87,6 +87,10 @@ const ROUTES: readonly Route[] = [
       page.locator('#stats').getByRole('tab', { name: '浏览器记录', exact: true })],
   },
   {
+    path: '/favorites',
+    body: page => [heading(page, '#main', 'Favorites'), page.getByRole('region', { name: 'Favorite actors', exact: true })],
+  },
+  {
     // 骨架那一列分类也写着「复核分类」，认不出画完没有；把十个分类做成页签的只有真页面。
     path: '/review',
     body: (page) => [heading(page, '#main', '人工复核'),

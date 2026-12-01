@@ -31,6 +31,7 @@ export const ROUTE_META: Readonly<Record<string, RouteMeta>> = {
   '/jav': { nav: 'jav', title: 'JAV', refresh: 'reopen' },
   '/stats': { nav: 'stats', title: '统计' },
   '/taste': { nav: 'taste', title: '口味', refresh: 'reopen' },
+  '/favorites': { nav: 'favorites', title: 'Favorites', refresh: 'reopen' },
   '/review': { section: 'review', title: '人工复核', refresh: 'reopen' },
   '/data-cleanup': { section: 'cleanup', title: '数据管理' },
   '/duplicates': { section: 'cleanup', title: '重复文件', refresh: 'reopen' },

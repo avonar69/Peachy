@@ -8,7 +8,7 @@ import { normalizeJavPreferences } from '../jav-artwork';
 import { seekConfig, type SeekConfig } from '../player/playback-preferences';
 import { boundedPreference } from '../number-setting';
 import { createSettingsStore, type SettingsStore } from '../settings-store';
-import { DEFAULT_SIDEBAR_ORDER, migrateInsightNavigation, normalizeSidebarOrder } from '../sidebar';
+import { DEFAULT_SIDEBAR_ORDER, migrateInsightNavigation, migrateFavoritesNavigation, normalizeSidebarOrder } from '../sidebar';
 import { SORT_ALIASES, SORT_KEYS } from '../sort-preferences';
 import { DEFAULT_ACCENT, DEFAULT_HOME_GLOW, normalizeAccent, normalizeHomeGlow, type HomeGlow } from './home-glow';
 
@@ -37,6 +37,7 @@ export interface AppSettings {
   betaFastVideo?: boolean;
   betaFastUI?: boolean;
   onDemandSeekPreviews?: boolean;
+  actorPopup?: boolean;
   searchHistoryLimit: number;
   relatedLimit: number;
   javLayout: string;
@@ -61,6 +62,7 @@ export interface AppSettings {
   followInitialDays: number;
   sidebarOrder: string[];
   insightNavigationVersion: number;
+  favoritesNavigationVersion: number;
   homeGlow: HomeGlow;
   accent: string;
 }
@@ -70,7 +72,7 @@ export const DEFAULT_SETTINGS = {
   searchHistoryLimit: 10, relatedLimit: 20, javLayout: 'big', homeLayout: 'small', javImage: 'cover',
   followLayout: 'default', peopleLayout: 'big', photoSize: 'small', ambientMode: true, miniplayer: true,
   theaterMode: false, theme: 'system', groupCollapse: true, sidebarOrder: [...DEFAULT_SIDEBAR_ORDER],
-  homeGlow: DEFAULT_HOME_GLOW, accent: DEFAULT_ACCENT, insightNavigationVersion: 1,
+  homeGlow: DEFAULT_HOME_GLOW, accent: DEFAULT_ACCENT, insightNavigationVersion: 1, favoritesNavigationVersion: 1,
 } as const;
 
 /** 白名单里的值原样给回，否则给 `fallback`。 */
@@ -101,6 +103,7 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
   settings.betaFastVideo = settings.betaFastVideo === true;
   settings.betaFastUI = settings.betaFastUI === true;
   settings.onDemandSeekPreviews = settings.onDemandSeekPreviews === true;
+  settings.actorPopup = settings.actorPopup === true;
   delete settings.loginDays;
   delete settings.metadataRefreshDays;
   settings.ambientMode = settings.ambientMode !== false;
@@ -125,6 +128,11 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
     migrated = true;
   }
   settings.insightNavigationVersion = 1;
+  if (Array.isArray(saved.sidebarOrder) && saved.favoritesNavigationVersion !== 1) {
+    settings.sidebarOrder = migrateFavoritesNavigation(settings.sidebarOrder);
+    migrated = true;
+  }
+  settings.favoritesNavigationVersion = 1;
   return { settings: settings as AppSettings, migrated };
 }
 
@@ -158,6 +166,7 @@ export interface SyncedSettings {
   searchHistoryLimit?: unknown;
   sidebarOrder?: unknown;
   insightNavigationVersion?: unknown;
+  favoritesNavigationVersion?: unknown;
 }
 
 /* 数据库那一份落进本地缓存。启动时壳取一次、设置面板每次打开再取一次，都交到这里；开着的面板与
@@ -183,8 +192,9 @@ export function applySyncedSettings(
     }
   } else if (remote && remote.searchHistoryLimit === null
     && settings.searchHistoryLimit !== DEFAULT_SETTINGS.searchHistoryLimit) postSearchHistoryLimit(target);
-  const order = Array.isArray(remote?.sidebarOrder) ? remote.insightNavigationVersion === 1
+  let order = Array.isArray(remote?.sidebarOrder) ? remote.insightNavigationVersion === 1
     ? normalizeSidebarOrder(remote.sidebarOrder) : migrateInsightNavigation(remote.sidebarOrder) : null;
+  if (order && remote?.favoritesNavigationVersion !== 1) order = migrateFavoritesNavigation(order);
   if (!order || !order.length || order.join(',') === settings.sidebarOrder.join(',')) return;
   settings.sidebarOrder = order;
   target.save();

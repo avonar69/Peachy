@@ -88,6 +88,10 @@ On the Actors page, **Select actors** enables checkboxes and **Select all shown*
 
 If a StashDB URL is already linked to another actor, **Merge duplicate actors** opens both profiles directly from the save error. Cancel returns to your unsaved form; a confirmed merge opens the resulting actor and keeps the linked URL. Other unsaved profile edits are not applied by merging.
 
+Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
+
+**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
+
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
 Scanning, follow updates and new-release metadata collection save their progress and continue unfinished items after the app restarts. See [task recovery](docs/OPERATIONS.md#长时任务断点续跑) for recovery boundaries.
@@ -280,6 +284,10 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 演员页提供多选与全选当前显示项。批量编辑只应用勾选的字段，整批在同一事务内保存；所选演员合并可选择保留的名字，明确确认后备份并合并，来源身份冲突时阻止执行。StashDB 地址逐个编辑。
 
 保存 StashDB 地址遇到重复绑定时，可在错误提示处直接打开两位演员的合并预览。取消后返回未保存的表单；确认合并后打开合并结果并保留来源地址，其他未保存字段不随合并提交。
+
+口味分析范围由浏览器记忆，包含最近二十四小时与最近六个月（一百八十天）。评分榜按当前范围的馆藏平均分加入五个先验评分，公式为「（评分场景数 × 实际均分 ＋ 5 × 馆藏均分）÷（评分场景数 ＋ 5）」；实际均分不变。口味画像省略总结句。
+
+侧栏收藏页横向展示已收藏演员，并按记录次数递减列出有高潮记录的视频。演员、厂牌与场景链接支持浏览器新标签页和右键菜单。「浏览与播放」可开启演员资料大浮层，默认关闭；普通点击在保留原页面位置的情况下展示既有演员资料布局，关闭即返回。中键和修饰键继续使用浏览器原生链接行为。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 

@@ -93,7 +93,7 @@ class SettingsRoundTripTests(unittest.TestCase):
     def test_an_unset_profile_reads_the_default_order(self):
         self.assertEqual(q_settings(self.contract),
                          {"sidebarOrder": list(DEFAULT_SIDEBAR_ORDER),
-                          "insightNavigationVersion": 1,
+                          "insightNavigationVersion": 1, "favoritesNavigationVersion": 1,
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "feedHideGroupCompilations": True,
@@ -133,7 +133,7 @@ class SettingsRoundTripTests(unittest.TestCase):
         order = ["", "follow", "tags", "trash"]
         self.assertEqual(w_settings(self.contract, {"sidebarOrder": order}),
                          {"ok": True, "sidebarOrder": order,
-                          "insightNavigationVersion": 1,
+                          "insightNavigationVersion": 1, "favoritesNavigationVersion": 1,
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "feedHideGroupCompilations": True,
@@ -194,7 +194,7 @@ class SettingsRoundTripTests(unittest.TestCase):
                     (json.dumps({'sidebarOrder': ['', 'flagged', 'follow', 'manage']}),))
         con.commit()
         con.close()
-        self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'flagged', 'stats', 'taste', 'follow', 'manage'])
+        self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'flagged', 'favorites', 'stats', 'taste', 'follow', 'manage'])
         w_settings(self.contract, {'sidebarOrder': ['', 'flagged', 'manage']})
         self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'flagged', 'manage'])
 
@@ -249,7 +249,7 @@ class ContractRegistrationTests(unittest.TestCase):
         # 是从别处发起的动作，只在可加清单里。
         self.assertEqual(
             DEFAULT_SIDEBAR_ORDER,
-            ("", "follow", "jav", "performers", "tags", "studios", "flagged", "stats", "taste", "manage"))
+            ("", "follow", "jav", "performers", "tags", "studios", "flagged", "favorites", "stats", "taste", "manage"))
         self.assertNotIn("playlists", DEFAULT_SIDEBAR_ORDER)
         self.assertIn("playlists", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertIn("immerse", web_settings.OPTIONAL_SIDEBAR_KEYS)
