@@ -41,7 +41,7 @@ import type { TasteProps } from '../bundle';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
 import { RankingColumns } from '../components/ranking-columns';
-import { ActorTraitFilter, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
+import { ActorTraitFilter, actorTraitName, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
 import { LEGACY_AVATAR_IMG } from '../components/legacy-avatar';
 import { TaskProgress } from '../components/task-progress';
 import { Note } from '../components/note';
@@ -268,7 +268,7 @@ function AnalysisCard({ data, onSignal, navigate }:
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
                   {kind === 'scenes' ? <button type="button" className="min-w-0 cursor-pointer text-left text-body-2-medium break-words text-text-primary hover:underline"
                     onClick={() => onSignal('tag', row.name)}>{row.name}</button>
-                    : <span className="min-w-0 text-body-2-medium break-words text-text-primary">{row.name}</span>}
+                    : <span className="min-w-0 text-body-2-medium break-words text-text-primary">{actorTraitName(row)}</span>}
                   <span className="shrink-0 text-caption-1-regular text-text-secondary">{`${row.peach_items || 0} 个场景`}</span>
                 </div>
                 {row.dimension ? <small className="text-caption-1-regular text-text-secondary">{row.dimension}</small> : null}

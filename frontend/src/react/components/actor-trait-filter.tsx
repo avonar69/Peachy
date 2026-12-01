@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MultiChoiceMenu } from './multi-choice-menu';
+import { countryName } from '../../core/countries';
 
 export const ACTOR_TRAITS = [
   ['ethnicity', '族裔'], ['eye_color', '眼睛颜色'], ['hair_color', '发色'], ['nationality', '国籍'],
@@ -7,6 +8,9 @@ export const ACTOR_TRAITS = [
 ] as const;
 export interface ActorTraitRow { name: string; trait?: string; dimension?: string; score?: number; peach_items?: number }
 export type ActorTraitGroups = Record<string, ActorTraitRow[]>;
+
+export const actorTraitName = (row: ActorTraitRow): string => row.trait === 'nationality' || row.dimension === '国籍'
+  ? countryName(row.name) : row.name;
 
 /** 每种维度保留二十项，筛选后合并仍能得到完整的前二十名。 */
 export function selectedActorTraits(groups: ActorTraitGroups | undefined, fallback: ActorTraitRow[], selected: string[]): ActorTraitRow[] {

@@ -184,6 +184,10 @@ RSS 条目中的 `images.main` 是主缩略图，`images.previews` 是带独立 
 
 `POST /api/actor-details` 接受 `entity_id` 与 `values`，返回保存后的 `actor_details`；`GET /api/entity` 在演员响应中提供同一资料。字段值为空字符串表示手工留空，`null` 表示使用来源值。写入沿用鉴权、同源与只读端门槛。
 
+`POST /api/actor-details/selected` 接受 1–2000 个不重复的 `entity_ids` 与非空 `values`，整批事务保存所选字段；任一演员或字段无效则全部回滚，不接受共享 `stashdb_url`。演员表单预期校验返回 HTTP 400、`error=actor details invalid` 与可展示的 `message`。
+
+`GET /api/actor-merge?mode=selected&actor_ids=…` 返回 2–2000 个明确所选演员的资料、证据令牌与来源冲突。`POST /api/actor-merge` 的 `action=selected` 接受同一所选范围、保留名称、`expected` 与 `confirmed=true`，不要求姓名相似建议命中；身份冲突、过期资料、名称占用、备份与事务校验沿用人工建议合并的门槛。
+
 `POST /api/library-processing` 的 `stashdb_actors` 与 `stashdb_studios` 阶段只同步当前演员或厂牌，沿用任务状态查询、暂停、恢复与停止接口；不扫描媒体或查询作品。
 
 `POST /api/library-processing` 未提供 `stage` 时使用 `find_new`：目录发现完成后，将本趟新增视频标识固定为处理范围，后续本地资料、探测、预览、候选结算、StashDB 和后继任务均沿用该范围；新增集合为空时直接完成。显式 `stage=all` 处理全库，其他阶段与定向重试保留各自范围。扫描断点持久保存起始资产标识水位，续跑沿用该水位，同秒发起的独立扫描互不混入新增集合。

@@ -1,5 +1,7 @@
 # 复用清单
 
+演员名册多选复用 `PeopleGrid`、BoardUI Checkbox、`SelectionDock` 与 `ModalFrame`。共享资料编辑调用 `actor_details.write` 的同一校验，在单一事务内处理明确选择的演员；身份地址不共用。任意所选演员合并复用 `web_actor_merge` 的证据令牌、来源冲突检查、SQLite 备份、头像恢复和实体关系迁移，仅明确确认的 `action=selected` 不要求姓名建议命中。
+
 内部偏好复用 `actor_details.gender_filter` 的性别口径与 `actor_details.public` 的来源、手工覆盖和旧资料回落；评分榜复用 `web_entity_feedback.summaries` 的场景去重及厂牌层级关系。前端复用 BoardUI Tabs、Switch、共享名次列表、评分摘要和 Progress。场景标签与演员特征使用既有正向观看和反馈权重，同一场景的相同特征只计一次；未新增依赖或数据表。
 
 javm 保留已校验的离线快照与提交锁；2026-11-24 公开仓库 API 及原始 README 返回 HTTP 404，当前维护状态未取得，更新检查由人工触发，不计作可用的在线参考。Atlas 的在线 README 与分支检查使用公开的 `main`，原快照及提交锁保留，内容变更仍需复核。
@@ -747,6 +749,10 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 口味与统计复用侧栏持久设置及既有路由，首次独立入口使用版本标记补入导航，后续显隐仍由用户顺序决定。完整榜单共用 `RankingColumns`，每列十项、最多二十项；馆藏统计从有效视频与去重实体关系读取，包括未观看视频。评分沿用场景反馈汇总，不计未评分条目。
 
 演员特征菜单复用 `MultiChoiceMenu` 的多选语义，统计和口味各自记忆浏览器选择。两页共用演员资料读取与去重聚合：统计每条有效视频权重为一，口味使用观看反馈权重。每种特征维度仅返回前二十项，七种维度最多一百四十项；客户端筛选后合并排序并取二十项，关闭高频维度仍能补齐结果，无需额外请求或返回全部原始资料。
+
+特征与场景标签使用标准库 `str.casefold()` 聚合，在每条视频内按归一化值去重，展示保留来源拼写。统计场景标签取三十项，口味保持二十项。国家名称复用运行时 `Intl.DisplayNames` 的地区数据并按界面语言缓存，不维护手写国家清单，不增加依赖，也不改写演员编辑值。
+
+演员表单的预期校验使用 `ActorDetailsError`，POST 返回稳定错误代码与可公开原因；编辑器从 `ApiError.body` 展示该原因，未知错误仍走统一脱敏。身份冲突提示现有演员名称，身份唯一约束保留；事业年份只在本次修改年份字段时校验。
 
 演员外链复用 StashDB 的 `entity_external_ref` 身份、`actor_details` 来源快照和既有重新同步任务。[Stash-box Performer 协议](https://github.com/stashapp/stash-box/blob/develop/graphql/schema/types/performer.graphql) 提供 `urls` 与 `findPerformer` 身份查询，链接取 `url`、`site.name`。手工地址只接收 StashDB 演员页，身份重复拒绝保存；来源外链仅展示 HTTP(S)，按地址去重，手工资料覆盖保留。不新增依赖或数据库迁移。
 

@@ -22,6 +22,7 @@ import {
 import { TasteRadar } from '../../src/react/taste/charts';
 import { TastePage } from '../../src/react/taste/taste-page';
 import { selectedActorTraits } from '../../src/react/components/actor-trait-filter';
+import { countryName } from '../../src/core/countries';
 
 import { choose, click, mount, mountRoot, settle } from './render';
 
@@ -204,6 +205,14 @@ it('隐藏身高后由其余特征补足二十项，全部关闭显示空列表'
   expect(filtered).toHaveLength(20);
   expect(filtered.every(row => row.trait === 'hair_color')).toBe(true);
   expect(selectedActorTraits(groups, [], [])).toEqual([]);
+});
+
+it('国家代码展示完整国家名，自由输入的国家名称保持可读', () => {
+  expect(countryName('RU', 'en')).toBe('Russia');
+  expect(countryName('ru', 'en')).toBe('Russia');
+  expect(countryName('US', 'en')).toBe('United States');
+  expect(countryName('Russia', 'en')).toBe('Russia');
+  expect(countryName('', 'en')).toBe('');
 });
 
 it('演员性别跟随默认开启，开关在浏览器中记忆并切换请求', async () => {

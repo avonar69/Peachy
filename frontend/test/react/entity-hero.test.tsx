@@ -12,7 +12,7 @@ import {
   type EntityHeroActions, type EntityHeroData, type EntityHeroHelpers, type EntityHeroProps,
 } from '../../src/react/entity-hero/entity-hero';
 import { queryClient } from '../../src/react/query';
-import { click, mount, settle } from './render';
+import { click, mount, settle, submit } from './render';
 import { translate } from '../../src/i18n';
 
 afterEach(() => { queryClient.clear() });
@@ -55,6 +55,18 @@ async function open(initial: EntityHeroProps) {
 }
 
 describe('排版用的纯函数', () => {
+  it('演员资料校验展示具体原因，保留编辑表单', async () => {
+    const reason = 'This StashDB performer is already linked to Existing Actor. Merge duplicates in Manual review.';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({
+      error: 'actor details invalid', message: reason,
+    }) })));
+    const host = await open(props());
+    await click([...host.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === translate('Edit actor info')));
+    await submit(document.querySelector('[role=dialog] form'));
+    await settle();
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(reason);
+    expect(document.querySelector('[role=dialog] form')).not.toBeNull();
+  });
   it('演员身份地址在资料卡可见，外链按钮打开来源网站', async () => {
     const url = 'https://stashdb.org/performers/22222222-2222-4222-8222-222222222222';
     const host = await open(props({ entity: performer({ actor_details: { stashdb_url: url,

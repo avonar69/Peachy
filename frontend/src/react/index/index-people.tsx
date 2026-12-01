@@ -7,6 +7,7 @@
  * 格底、头像框、首字与读数的配色在同目录的 `index-people.css`。 */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Chip } from '@/components/base/badges/chip';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
 
 import { cardClass } from '../components/card';
 import { spriteGlyph } from '../components/sprite-glyph';
@@ -32,7 +33,7 @@ function Ring({ html, face, company, big }: { html: string; face?: string; compa
   );
 }
 
-const CELL = 'relative flex cursor-pointer flex-col gap-2 p-3 text-inherit';
+const CELL = 'relative flex h-full w-full cursor-pointer flex-col gap-2 p-3 text-inherit';
 const Rss = spriteGlyph('rss');
 
 function Cell(
@@ -59,10 +60,11 @@ function Cell(
 
 /** 本地名册。资料页的名册（事务所旗下艺人、片商旗下厂牌）摆的也是这一格，只借取图与去处两样。 */
 export function PeopleGrid(
-  { kind, items, layout, props }:
+  { kind, items, layout, props, selection }:
   {
     kind: Exclude<IndexKind, 'tags'>; items: IndexPerson[]; layout: PeopleLayout;
     props: Pick<IndexProps, 'personAvatar' | 'openEntity'>;
+    selection?: { picked: ReadonlySet<number>; toggle(id: number): void };
   },
 ) {
   const company = isCompany(kind);
@@ -74,10 +76,13 @@ export function PeopleGrid(
         const entityKind = item.entity_kind || ENTITY_KINDS[kind];
         const avatar = props.personAvatar(item, entityKind, big);
         return (
-          <Cell key={`${entityKind}:${item.entity_id || item.k}`} data-k={item.k} data-kind={entityKind} name={item.k} readout={`${personReadout(kind, item)}${item.identity_labels?.length ? ' · ' + item.identity_labels.join(' / ') : ''}`}
+          <div key={`${entityKind}:${item.entity_id || item.k}`} className="relative min-w-0">
+          {selection && item.entity_id ? <div className="absolute top-2 left-2 z-3"><Checkbox aria-label={`Select ${item.k}`} isSelected={selection.picked.has(item.entity_id)} onChange={() => selection.toggle(item.entity_id!)} /></div> : null}
+          <Cell data-k={item.k} data-kind={entityKind} name={item.k} readout={`${personReadout(kind, item)}${item.identity_labels?.length ? ' · ' + item.identity_labels.join(' / ') : ''}`}
             big={big} following={item.following} summary={<SceneFeedbackSummary value={item.scene_feedback} />} onPress={() => props.openEntity(entityKind, item.k)}>
             <Ring html={avatar.html} face={avatar.face} company={company} big={big} />
           </Cell>
+          </div>
         );
       })}
     </div>

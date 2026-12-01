@@ -552,6 +552,29 @@ class StashDBTests(unittest.TestCase):
         with self.database.read_connection() as connection:
             self.assertEqual(actor_details.public(connection, eid)['stashdb_links'], [])
 
+    def test_actor_url_save_does_not_validate_untouched_source_career(self):
+        from peach import actor_details, web_scene_metadata
+        with self.database.write_transaction() as connection:
+            eid = upsert_asset_entity(connection, kind='performer', name='Local Name', asset_id=1, role='performer', source='test')
+            connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({
+                'stashdb_profile': {'career_start_year': 2020, 'career_end_year': 2010}}), eid))
+        contract = self.scene_contract()
+        url = f'https://stashdb.org/performers/{ACTOR}'
+        saved = actor_details.write(contract, {'entity_id': eid, 'values': {'stashdb_url': url}})
+        self.assertEqual(saved['actor_details']['stashdb_url'], url)
+        with mock.patch('peach.settings_file.active', return_value=self.config), mock.patch('peach.stashdb_client.Client') as client, mock.patch('peach.stashdb_entities._apply'):
+            client.return_value.incomplete = False
+            client.return_value.performer.return_value = {'id': ACTOR, 'name': 'Different Source Name'}
+            self.assertTrue(web_scene_metadata.w_rematch_metadata(contract, {'kind': 'performer', 'id': eid})['ok'])
+            client.return_value.performer.assert_called_once_with(ACTOR)
+            client.return_value.performers.assert_not_called()
+        with self.database.write_transaction() as connection:
+            other = upsert_asset_entity(connection, kind='performer', name='Duplicate Actor', asset_id=1, role='performer', source='test')
+        with self.assertRaisesRegex(actor_details.ActorDetailsError, 'Local Name'):
+            actor_details.write(contract, {'entity_id': other, 'values': {'stashdb_url': url}})
+        with self.database.read_connection() as connection:
+            self.assertEqual(actor_details.public(connection, eid)['stashdb_url'], url)
+
     def test_entity_resync_only_requests_existing_identity_kind(self):
         from peach import stashdb_entities, actor_details
         with self.database.write_transaction() as connection:

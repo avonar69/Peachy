@@ -78,7 +78,11 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
-Statistics shows top 20 actor traits in a single column on the left and top 20 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag. **Most played**, beside Recently viewed, lists the scene play rankings. Actor-trait menus in Statistics and Taste independently remember the selected dimensions in each browser; hiding a dimension fills the top 20 from the remaining selections. Taste keeps its viewing and feedback weighting.
+Actor URL saves validate changed fields. If the same StashDB identity belongs to another local actor, the form names that actor and directs you to merge duplicates in Manual review. Linked-profile lookup failures are distinguished from name-search failures.
+
+Statistics shows top 20 actor traits in a single column on the left and top 30 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag regardless of capitalization. Country codes display full names, such as RU → Russia. **Most played**, beside Recently viewed, lists scene play rankings; the bottom panel also includes Tag source. Actor-trait menus in Statistics and Taste independently remember selected dimensions in each browser. Taste keeps its viewing and feedback weighting.
+
+On the Actors page, **Select actors** enables checkboxes and **Select all shown**. **Edit selected actors** applies only checked fields to the selection in one transaction. **Merge selected actors** lets you choose the actor name to keep, requires confirmation, saves a backup and blocks conflicting source identities. StashDB URLs are edited individually.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 

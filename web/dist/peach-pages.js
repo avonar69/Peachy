@@ -9092,6 +9092,7 @@ var p = /* @__PURE__ */ o(((e) => {
 	}
 	n(), t.exports = y();
 })), x = /* @__PURE__ */ c(g(), 1), S = b(), C = {
+	"已绑定的 StashDB 身份未取得可用资料，请检查来源页面或重新选择地址。": "The linked StashDB profile could not be loaded. Check the source page or choose another URL.",
 	"Peach 内部": "Peach Interior",
 	口味画像: "Taste",
 	族裔: "Ethnicity",

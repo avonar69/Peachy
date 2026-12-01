@@ -79,7 +79,7 @@ class TasteLibraryTests(unittest.TestCase):
 
     def test_taste_columns_are_limited_to_twenty_dimensions(self):
         with self.database.write_transaction() as connection:
-            for index in range(25):
+            for index in range(35):
                 upsert_asset_entity(connection, kind='tag', name=f'Tag {index}', asset_id=1, role='tag', source='test')
             for index, eid in enumerate((self.actor, self.other)):
                 values = {key: f'Value {index}' for key in ('ethnicity', 'eye_color', 'hair_color', 'nationality', 'measurements', 'breast_type')}
@@ -88,6 +88,9 @@ class TasteLibraryTests(unittest.TestCase):
         view = self.view()
         self.assertEqual(len(view['tastes']['actors']), 14)
         self.assertEqual(len(view['tastes']['scenes']), 20)
+        from peach.web_stats_rankings import rankings
+        with self.database.read_connection() as connection:
+            self.assertEqual(len(rankings(connection)['scene_tags']), 30)
         self.assertEqual(self.view(genders='none')['tastes']['actors'], [])
 
     def test_statistics_include_unwatched_library_scenes(self):
@@ -103,6 +106,31 @@ class TasteLibraryTests(unittest.TestCase):
         self.assertEqual(view['traits']['eye_color'][0]['score'], 5)
         self.assertIn('Unwatched Tag', [row['name'] for row in view['scene_tags']])
         self.assertNotIn('Unwatched Tag', [row['name'] for row in self.view()['tastes']['scenes']])
+
+    def test_trait_and_tag_case_variants_count_each_video_once(self):
+        from peach.web_taste_library import _evidence
+        with self.database.write_transaction() as connection:
+            for eid, value in ((self.actor, 'NATURAL'), (self.other, 'natural')):
+                connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({
+                    'stashdb_profile': {'breast_type': value, 'nationality': 'RU' if eid == self.actor else 'ru'}}), eid))
+            tag = upsert_asset_entity(connection, kind='tag', name='Alternate', asset_id=1, role='tag', source='test')
+            entities = {row['id']: dict(row) for row in connection.execute(
+                "SELECT id,kind,canonical_name FROM entity WHERE kind IN ('performer','tag')")}
+            entities[tag]['canonical_name'] = 'comedy'
+            assets = {aid: {'play_count': 1} for aid in (1, 2, 3, 6)}
+            _, _, evidence = _evidence(connection, assets, entities, {self.actor, self.other}, behavior=False)
+            _, _, taste = _evidence(connection, assets, entities, {self.actor, self.other})
+        self.assertEqual(len(evidence['actor_traits']['breast_type']), 1)
+        self.assertEqual(evidence['actor_traits']['breast_type'][0]['peach_items'], 4)
+        self.assertEqual(len(evidence['actor_traits']['nationality']), 1)
+        self.assertEqual(len(evidence['scenes']), 1)
+        self.assertEqual(evidence['scenes'][0]['peach_items'], 4)
+        self.assertEqual(evidence['scenes'][0]['score'], 4)
+        self.assertEqual(len(taste['actor_traits']['breast_type']), 1)
+        self.assertEqual(taste['actor_traits']['breast_type'][0]['peach_items'], 4)
+        self.assertEqual(len(taste['scenes']), 1)
+        self.assertEqual(taste['scenes'][0]['peach_items'], 4)
+        self.assertEqual(taste['scenes'][0]['score'], taste['actor_traits']['breast_type'][0]['score'])
 
     def test_each_trait_dimension_has_twenty_candidates(self):
         with self.database.write_transaction() as connection:

@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
-import { apiSend } from '../../api';
+import { ApiError, apiSend, errorMessage } from '../../api';
 import { ModalFrame } from '../components/modal-frame';
 import { useAction, busyProps } from '../settings/use-action';
 import type { FactRow } from './entity-hero';
 import { translate } from '../../i18n';
+import { countryName } from '../../core/countries';
 import { ACTOR_GENDERS } from '../../actor-genders';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { RiEditLine, RiLinksLine } from '@remixicon/react';
@@ -26,6 +27,7 @@ export type ActorDetails = Partial<Record<Field, string | number>> & { age?: num
 export function actorFactRows(details: ActorDetails): FactRow[] {
   const values = ACTOR_FIELDS.filter(([key]) => !key.startsWith('career_') && key !== 'stashdb_url').map(([key, label]) => {
     let text = String(details[key] || '');
+    if (key === 'nationality') text = countryName(text);
     if (key === 'gender') text = translate(ACTOR_GENDERS.find(([value]) => value === text)?.[1] || 'Unknown');
     if (key === 'birth_date' && text && details.age !== undefined) text += ` (${translate('{0} years old').replace('{0}', String(details.age))})`;
     if (['breast_type', 'ethnicity', 'eye_color', 'hair_color'].includes(key)) text = translate(text.toLowerCase().replaceAll('_', ' '));
@@ -49,6 +51,10 @@ export function ActorDetailsEditor({ entityId, details, onSaved, receipt, iconOn
       .map(([key]) => [key, reset ? null : String(values[key] || '')]));
     void action.run('save', signal => apiSend('/api/actor-details', { entity_id: entityId, values: changed }, 'POST', signal), () => {
       setOpen(false); onSaved(); receipt('Actor details saved.');
+    }, cause => {
+      const body = cause instanceof ApiError ? cause.body as { error?: string; message?: string } | null : null;
+      action.setError(body?.error === 'actor details invalid' && typeof body.message === 'string'
+        ? body.message : errorMessage(cause));
     });
   };
   return <>

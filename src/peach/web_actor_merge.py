@@ -27,6 +27,15 @@ def _public(contract, actor):
 
 def q_actor_merge(contract, args):
     from . import web_actor_merge_batch
+    if args.get('mode') == 'selected':
+        identifiers = _selected_ids(args.get('actor_ids'))
+        with contract.read_connection() as connection:
+            actors = actor_merge.actors(connection)
+            if any(identifier not in actors for identifier in identifiers):
+                raise ValueError('请选择馆藏中的演员')
+            chosen = [actors[identifier] for identifier in identifiers]
+            return {'actors': [{**_public(contract, actor), 'token': actor_merge.token(connection, actor['id'])} for actor in chosen],
+                'conflicts': actor_merge.conflicts(chosen)}
     if args.get('mode') in ('automatic', 'ignore_groups'):
         return web_actor_merge_batch.preview(contract, args.get('actor_ids'), ignore=args.get('mode') == 'ignore_groups')
     if args.get('mode') == 'history':
@@ -64,6 +73,16 @@ def _selection(body):
     if not isinstance(expected, dict) or set(expected) != {str(value) for value in identifiers}:
         raise ValueError('请刷新演员合并建议后重试')
     return target, identifiers, expected
+
+
+def _selected_ids(value):
+    try:
+        identifiers = [int(part) for part in str(value or '').split(',')]
+    except ValueError:
+        raise ValueError('请选择 2–2000 个演员') from None
+    if not 2 <= len(identifiers) <= 2000 or any(value < 1 for value in identifiers) or len(set(identifiers)) != len(identifiers):
+        raise ValueError('请选择 2–2000 个演员')
+    return identifiers
 
 
 def _image_files(root, identifier):
@@ -109,9 +128,10 @@ def w_actor_merge(contract, body):
         actors = actor_merge.actors(connection)
         if any(value not in actors or actor_merge.token(connection, value) != expected[str(value)] for value in identifiers):
             raise ValueError('演员资料已变化，请刷新后重试')
-        group = next((row for row in actor_merge.suggestions(actors, actor_merge.ignored_pairs(connection)) if row['id'] == target), None)
-        if not group or not set(identifiers[1:]).issubset({row['id'] for row in group['matches']}):
-            raise ValueError('请选择当前建议中的演员')
+        if body.get('action') != 'selected':
+            group = next((row for row in actor_merge.suggestions(actors, actor_merge.ignored_pairs(connection)) if row['id'] == target), None)
+            if not group or not set(identifiers[1:]).issubset({row['id'] for row in group['matches']}):
+                raise ValueError('请选择当前建议中的演员')
         chosen = [actors[value] for value in identifiers]
         preferred = _preferred(connection, actors[target], chosen, body.get('name'))
         if actor_merge.conflicts(chosen):

@@ -131,6 +131,8 @@ def w_rematch_metadata(contract, body):
     try:
         found = stashdb_entities._match(client, entity)
         if not found:
+            if entity['remote']:
+                raise ValueError('已绑定的 StashDB 身份未取得可用资料，请检查来源页面或重新选择地址。')
             raise ValueError('未找到唯一匹配，请检查名称和别名')
         stashdb_entities._apply(config, contract.database, client, entity, found, policy)
     finally:

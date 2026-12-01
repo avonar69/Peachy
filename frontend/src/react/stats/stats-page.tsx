@@ -26,8 +26,7 @@ import { CHART_COLORS } from '../charts/chart-card';
 import { ActivityHeat } from '../charts/heat-card';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
-import { ExpandableRanking } from '../components/expandable-ranking';
-import { ActorTraitFilter, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
+import { ActorTraitFilter, actorTraitName, selectedActorTraits, useActorTraits } from '../components/actor-trait-filter';
 import { Note } from '../components/note';
 import { Page } from '../components/page';
 import { Progress } from '../components/progress';
@@ -37,11 +36,8 @@ import { RadialCard } from './radial-card';
 import {
   bandRows, fetchStats, fmtCount, known, lengthRows, mediumRows, percentText, playedFor, playedItemUrl,
   reachedShare, replayRows, STATS_KEY, watchedShare, watchNote,
-  type Attribution, type Count, type RecentPlay, type StatsData, type StorageVolume, type TagSource, type TopTag,
+  type Attribution, type Count, type RecentPlay, type StatsData, type StorageVolume, type TagSource,
 } from './stats';
-
-/** 收起时露这么多条排行。三十条一次铺开会把下面两个面板整个顶到屏外。 */
-const RANKING_PREVIEW = 10;
 
 /** 图表色跟着上面那张读数卡的强调色走：馆藏是 `chart-6`，看过是 `chart-5`（`StatCard` 的 `accent`）。 */
 const INVENTORY_COLOR = CHART_COLORS[5];
@@ -221,30 +217,6 @@ function StorageDetail({ volumes, configurable, openMediaSettings }: { volumes: 
   );
 }
 
-function TagRanking({ tags, tagLabel, onTag }: { tags: TopTag[] } & StatsProps) {
-  if (!tags.length) {
-    return (
-      <EmptyState shell="plain" icon={RiPriceTag3Line} title="还没有内容标签"
-        actions={<ButtonLink variant="secondary" href="/data-cleanup" size="small">补全资料</ButtonLink>}>{NO_TAG_HINT}</EmptyState>
-    );
-  }
-  return (
-    <ExpandableRanking previewCount={RANKING_PREVIEW}
-      className="inline-grid w-full gap-x-6 gap-y-1 sm:grid-cols-2">
-        {tags.map((tag, index) => (
-          <li key={`${tag.k}:${index}`} className="min-w-0">
-            <button type="button" onClick={() => onTag(tag.k)}
-              className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-              <span className="w-6 shrink-0 text-caption-1-regular tabular-nums text-text-secondary">{index + 1}</span>
-              <span className="min-w-0 grow text-body-2-regular break-words text-text-primary">{tagLabel(tag.k)}</span>
-              <b className="text-body-2-medium tabular-nums text-text-secondary">{tag.n.toLocaleString()}</b>
-            </button>
-          </li>
-        ))}
-    </ExpandableRanking>
-  );
-}
-
 function RecentWatches({ rows }: { rows: RecentPlay[] }) {
   if (!rows.length) {
     return (
@@ -392,13 +364,13 @@ export function StatsPage(props: StatsProps) {
           <ol className="flex min-w-0 flex-col gap-3">{selectedActorTraits(data.library_rankings?.traits, [], traits).map((row, index) =>
             <li key={`${row.trait}:${row.name}`} className="flex min-w-0 items-center gap-3">
               <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
-              <span className="min-w-0 grow break-words">{row.name}<small className="block text-text-secondary">{row.dimension}</small></span>
+              <span className="min-w-0 grow break-words">{actorTraitName(row)}<small className="block text-text-secondary">{row.dimension}</small></span>
               <small className="shrink-0 text-text-secondary">{`${row.peach_items || 0} 个场景`}</small>
             </li>)}</ol>
           {!traits.length ? <p className="text-text-secondary">选择要显示的演员特征。</p> : null}
         </section>
         <section className={CARD} aria-label="场景标签统计">
-          <h3 className="text-title-2-medium"><span>场景标签</span> · Top 20</h3>
+          <h3 className="text-title-2-medium"><span>场景标签</span> · Top 30</h3>
           <ol className="flex min-w-0 flex-col gap-3">{(data.library_rankings?.scene_tags || []).map((row, index) =>
             <li key={row.name} className="flex min-w-0 items-center gap-3">
               <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
@@ -406,19 +378,18 @@ export function StatsPage(props: StatsProps) {
                 onClick={() => props.onTag(row.name)}>{props.tagLabel(row.name)}</button>
               <small className="shrink-0 text-text-secondary">{`${row.peach_items || 0} 个场景`}</small>
             </li>)}</ol>
+          {!data.library_rankings?.scene_tags?.length ? <EmptyState shell="plain" icon={RiPriceTag3Line} title="还没有内容标签"
+            actions={<ButtonLink variant="secondary" href="/data-cleanup" size="small">补全资料</ButtonLink>}>{NO_TAG_HINT}</EmptyState> : null}
         </section>
       </div>
       <Tabs defaultSelectedKey="recent" className={`${cardClass({ padding: 'none' })} flex flex-col`}>
         <div className="px-4 pt-3">
           <SegmentedTabList aria-label="统计维度" className={SEGMENTED_TRACK}>
-            <Tab id="tags" className={SEGMENT}>内容标签</Tab>
             <Tab id="recent" className={SEGMENT}>最近看过</Tab>
             <Tab id="played" className={SEGMENT}>最多播放</Tab>
             <Tab id="sources" className={SEGMENT}>标签来源</Tab>
           </SegmentedTabList>
         </div>
-        <TabPanel id="tags" className="px-4 pt-3.5 pb-4"><TagRanking tags={data.library_rankings?.scene_tags
-          ? data.library_rankings.scene_tags.map(row => ({ k: row.name, n: row.peach_items || 0, cat: 'genre' })) : data.top_tags} {...props} /></TabPanel>
         <TabPanel id="recent" className="px-4 pt-3.5 pb-4"><RecentWatches rows={data.recent} /></TabPanel>
         <TabPanel id="played" className="px-4 pt-3.5 pb-4">
           <ol className="flex min-w-0 flex-col gap-3" aria-label="场景播放排行">{(data.library_rankings?.scenes || []).map((row, index) =>

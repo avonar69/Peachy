@@ -80,7 +80,11 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
-Statistics shows top 20 actor traits in a single column on the left and top 20 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag. **Most played**, beside Recently viewed, lists the scene play rankings. Actor-trait menus in Statistics and Taste independently remember the selected dimensions in each browser; hiding a dimension fills the top 20 from the remaining selections. Taste keeps its viewing and feedback weighting.
+Actor URL saves validate changed fields. If the same StashDB identity belongs to another local actor, the form names that actor and directs you to merge duplicates in Manual review. Linked-profile lookup failures are distinguished from name-search failures.
+
+Statistics shows top 20 actor traits in a single column on the left and top 30 scene tags in a single column on the right. Counts cover every active library video, including unwatched videos, with each video counted once per trait or tag regardless of capitalization. Country codes display full names, such as RU → Russia. **Most played**, beside Recently viewed, lists scene play rankings; the bottom panel also includes Tag source. Actor-trait menus in Statistics and Taste independently remember selected dimensions in each browser. Taste keeps its viewing and feedback weighting.
+
+On the Actors page, **Select actors** enables checkboxes and **Select all shown**. **Edit selected actors** applies only checked fields to the selection in one transaction. **Merge selected actors** lets you choose the actor name to keep, requires confirmation, saves a backup and blocks conflicting source identities. StashDB URLs are edited individually.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
@@ -267,7 +271,11 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 演员资料编辑支持 StashDB 演员页地址，重新匹配资料时按已绑定身份直接查询。地址显示在别名下方，同步按钮旁的外链按钮展示来源网站。「重新同步演员」按现有 StashDB 身份补齐外链，不查询场景。
 
-统计页左侧单列展示前二十项演员特征，右侧单列展示前二十项场景标签。两者按全部有效馆藏视频计数，包括未观看视频，同一视频的相同特征或标签只计一次。「最多播放」位于「最近看过」右侧，展示场景播放排行。统计与口味页的演员特征菜单分别在浏览器记忆选择；隐藏某一维度后，由其余维度补足前二十项。口味继续使用观看与反馈权重。
+演员地址保存只校验本次修改的字段。相同 StashDB 身份已归属其他本地演员时，表单展示该演员名称，并提示在人工复核中合并重复身份。已绑定资料读取失败与姓名搜索未匹配分别提示。
+
+统计页左侧单列展示前二十项演员特征，右侧单列展示前三十项场景标签。两者按全部有效馆藏视频计数，包括未观看视频，忽略大小写，同一视频的相同特征或标签只计一次。国籍代码展开为完整国家名。底部面板提供最近看过、最多播放与标签来源。统计与口味页的演员特征菜单分别在浏览器记忆选择，口味继续使用观看与反馈权重。
+
+演员页提供多选与全选当前显示项。批量编辑只应用勾选的字段，整批在同一事务内保存；所选演员合并可选择保留的名字，明确确认后备份并合并，来源身份冲突时阻止执行。StashDB 地址逐个编辑。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 

@@ -13,26 +13,36 @@ FIELDS = ('gender', 'birth_date', 'career_start_year', 'career_end_year', 'heigh
           'breast_type', 'nationality', 'ethnicity', 'eye_color', 'hair_color')
 
 
+class ActorDetailsError(ValueError):
+    """演员表单可直接展示的校验原因。"""
+
+
 def stashdb_identity(value):
     """只接收 StashDB 演员页并归一化身份。"""
-    parsed = urlsplit(value)
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        raise ActorDetailsError('Enter a valid StashDB performer URL.') from None
     parts = parsed.path.strip('/').split('/')
     if (parsed.scheme != 'https' or parsed.netloc.lower() != 'stashdb.org'
             or parsed.query or parsed.fragment or len(parts) != 2 or parts[0] != 'performers'):
-        raise ValueError('Enter a valid StashDB performer URL.')
+        raise ActorDetailsError('Enter a valid StashDB performer URL.')
     try:
         return str(UUID(parts[1]))
     except ValueError:
-        raise ValueError('Enter a valid StashDB performer URL.') from None
+        raise ActorDetailsError('Enter a valid StashDB performer URL.') from None
 
 
 def _bind_url(connection, entity_id, value):
     if value is None:
         return
     remote = stashdb_identity(value) if value else ''
-    if remote and connection.execute("SELECT 1 FROM entity_external_ref WHERE provider='stashdb' "
-            "AND external_kind='performer' AND external_id=? AND entity_id<>?", (remote, entity_id)).fetchone():
-        raise ValueError('This StashDB performer is already linked to another actor.')
+    conflict = connection.execute("SELECT e.canonical_name FROM entity_external_ref x JOIN entity e ON e.id=x.entity_id "
+        "WHERE x.provider='stashdb' AND x.external_kind='performer' AND x.external_id=? AND x.entity_id<>?",
+        (remote, entity_id)).fetchone() if remote else None
+    if conflict:
+        raise ActorDetailsError(f'This StashDB performer is already linked to "{conflict[0]}". '
+            'Merge the duplicate actors in Manual review before linking this URL.')
     connection.execute("DELETE FROM entity_external_ref WHERE entity_id=? AND provider='stashdb' "
         "AND external_kind='performer'", (entity_id,))
     if remote:
@@ -116,35 +126,37 @@ def sync(connection, entity_id, performer):
                 "VALUES(?,?,?,'stashdb:alias',1)", (entity_id, alias, normalize_entity_name(alias)))
 
 
-def write(contract, body):
+def write(contract, body, *, connection=None):
     entity_id = body.get('entity_id')
     if type(entity_id) is not int or entity_id < 1:
         raise ValueError('Choose an actor from your library.')
     values = body.get('values')
     if not isinstance(values, dict) or set(values) - {*FIELDS, 'stashdb_url'}:
-        raise ValueError('Enter valid actor details.')
+        raise ActorDetailsError('Enter valid actor details.')
     cleaned = {}
     for key, value in values.items():
         if value is None:
             cleaned[key] = None
             continue
         if not isinstance(value, str) or len(value) > 200:
-            raise ValueError('Enter valid actor details.')
+            raise ActorDetailsError('Enter valid actor details.')
         value = value.strip()
         if key == 'gender' and value and value not in GENDERS:
-            raise ValueError('Choose valid actor genders.')
+            raise ActorDetailsError('Choose valid actor genders.')
         if value and key == 'birth_date':
             try:
                 if date.fromisoformat(value) > date.today():
                     raise ValueError()
             except ValueError:
-                raise ValueError('Enter a valid birthdate in YYYY-MM-DD format.') from None
+                raise ActorDetailsError('Enter a valid birthdate in YYYY-MM-DD format.') from None
         if value and key in ('height', 'career_start_year', 'career_end_year'):
             maximum = 300 if key == 'height' else date.today().year + 1
             if not value.isdigit() or not 1 <= int(value) <= maximum:
-                raise ValueError('Enter a valid height or career year.')
+                raise ActorDetailsError('Enter a valid height or career year.')
         cleaned[key] = value
-    with contract.database.write_transaction() as connection:
+    from contextlib import nullcontext
+    owns_transaction = connection is None
+    with contract.database.write_transaction() if owns_transaction else nullcontext(connection) as connection:
         stored = metadata(connection, entity_id)
         if 'stashdb_url' in cleaned:
             _bind_url(connection, entity_id, cleaned.pop('stashdb_url'))
@@ -155,9 +167,26 @@ def write(contract, body):
             else:
                 edits[key] = value
         merged = {**(stored.get('stashdb_profile') or {}), **edits}
-        if merged.get('career_start_year') and merged.get('career_end_year') and int(merged['career_start_year']) > int(merged['career_end_year']):
-            raise ValueError('Career end must be on or after career start.')
+        career_changed = any(key in cleaned for key in ('career_start_year', 'career_end_year'))
+        if career_changed and merged.get('career_start_year') and merged.get('career_end_year') and int(merged['career_start_year']) > int(merged['career_end_year']):
+            raise ActorDetailsError('Career end must be on or after career start.')
         connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps(stored), entity_id))
         result = {'ok': True, 'actor_details': public(connection, entity_id)}
-    contract.cache_bust()
+    if owns_transaction:
+        contract.cache_bust()
     return result
+
+
+def write_selected(contract, body):
+    """所选演员共用一次事务，仅覆盖明确提交的资料字段。"""
+    identifiers = body.get('entity_ids')
+    if not isinstance(identifiers, list) or not 1 <= len(identifiers) <= 2000 or any(type(value) is not int or value < 1 for value in identifiers) or len(set(identifiers)) != len(identifiers):
+        raise ActorDetailsError('Choose 1–2000 actors from your library.')
+    values = body.get('values')
+    if not isinstance(values, dict) or not values or 'stashdb_url' in values:
+        raise ActorDetailsError('Choose shared actor details to edit. StashDB URLs must be edited individually.')
+    with contract.database.write_transaction() as connection:
+        for identifier in identifiers:
+            write(contract, {'entity_id': identifier, 'values': values}, connection=connection)
+    contract.cache_bust()
+    return {'ok': True, 'updated': len(identifiers)}

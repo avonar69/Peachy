@@ -106,8 +106,7 @@ it('全馆藏特征和场景标签各占一列，最多播放单独切换', asyn
   const tabs = [...host.querySelectorAll('[aria-label="统计维度"] [role=tab]')];
   await click(tabs.find(tab => tab.textContent === '最多播放'));
   expect(host.querySelector('a[href="/assets/2"]')?.textContent).toBe('Played Scene');
-  await click(tabs.find(tab => tab.textContent === '内容标签'));
-  expect(host.textContent).toContain('Unwatched tag');
+  expect(tabs.map(tab => tab.textContent)).toEqual(['最近看过', '最多播放', '标签来源']);
 });
 
 const tabNamed = (root: ParentNode, name: string) =>
@@ -326,27 +325,19 @@ it('按字节计的卷在百格画布上按真实比例画出已用那一段，�
   expect(host.querySelectorAll('[role=tabpanel]')[0]!.textContent).toContain('90%');
 });
 
-it('排行收起时后两项不可交互，箭头原地展开并能收回', async () => {
-  const tags = Array.from({ length: 12 }, (_, index) => ({ k: `tag:${index}`, n: 12 - index, cat: 'genre' }));
-  const { host } = await open(payload({ top_tags: tags }));
-  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
-  const rows = host.querySelectorAll('ol li');
-  const expand = host.querySelector<HTMLButtonElement>('button[aria-label="展开更多排名"]');
-  expect(rows).toHaveLength(12);
-  expect(rows[10]?.hasAttribute('inert')).toBe(true);
-  expect(expand?.querySelector('svg')).not.toBeNull();
-  expect(expand?.textContent).toBe('');
-  await click(expand);
-  expect(rows[10]?.hasAttribute('inert')).toBe(false);
-  expect(host.querySelector('[data-expandable-ranking]')?.hasAttribute('data-animating')).toBe(true);
-  await click(host.querySelector('button[aria-label="收起排名"]'));
-  expect(rows[10]?.hasAttribute('inert')).toBe(true);
+it('三十项场景标签完整展开并保留单列排名', async () => {
+  const { host } = await open(payload({ library_rankings: { scenes: [], scene_tags:
+    Array.from({ length: 30 }, (_, i) => ({ name: `Tag ${i}`, peach_items: 30 - i })) } }));
+  const panel = host.querySelector('[aria-label="场景标签统计"]')!;
+  expect(panel.querySelectorAll('li')).toHaveLength(30);
+  expect(panel.querySelectorAll('ol')).toHaveLength(1);
+  expect(panel.querySelector('[inert]')).toBeNull();
+  expect(panel.querySelector('h3')?.textContent).toContain('30');
 });
 
 it('点一个内容标签把键交回给壳，页面自己不跳转', async () => {
-  const { host, props } = await open();
-  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
-  await click(host.querySelector('ol li button'));
+  const { host, props } = await open(payload({ library_rankings: { scenes: [], scene_tags: [{ name: 'tag:a', peach_items: 3 }] } }));
+  await click(host.querySelector('[aria-label="场景标签统计"] button'));
   expect(props.onTag.mock.calls).toEqual([['tag:a']]);
 });
 
@@ -386,7 +377,6 @@ const linkNamed = (root: ParentNode, name: string) =>
 
 it('没有内容标签时空态给一枚「补全资料」按钮，去数据整理页', async () => {
   const { host } = await open(payload({ top_tags: [] }));
-  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
   const link = linkNamed(host, '补全资料');
   expect(link?.getAttribute('href')).toBe('/data-cleanup');
   expect(looksLikeButton(link)).toBe(true);

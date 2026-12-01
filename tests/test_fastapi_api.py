@@ -1732,6 +1732,14 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("ledger.db", response.text)
         self.assertIn("private C:\\ledger.db detail", "\n".join(captured.output))
 
+    async def test_actor_form_validation_returns_a_public_reason(self):
+        from peach.actor_details import ActorDetailsError
+        reason = 'This StashDB performer is already linked to another actor.'
+        with patch('peach.routes_api.web_contract.dispatch_api_post', side_effect=ActorDetailsError(reason)):
+            response = await self.client.post('/api/actor-details?t=secret', json={'entity_id': 1, 'values': {}})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {'error': 'actor details invalid', 'message': reason})
+
     async def test_preference_is_an_independent_authenticated_write(self):
         denied = await self.client.post(
             "/api/preference", json={"id": 1, "liked": True, "reason": "镜头自然"},

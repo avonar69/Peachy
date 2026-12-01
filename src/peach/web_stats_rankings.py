@@ -12,5 +12,5 @@ def rankings(connection):
     entities = {row['id']: dict(row) for row in connection.execute(
         "SELECT id,kind,canonical_name FROM entity WHERE kind IN ('performer','tag')")}
     performer_ids = {eid for eid, entity in entities.items() if entity['kind'] == 'performer'}
-    _, _, evidence = _evidence(connection, assets, entities, performer_ids, behavior=False)
+    _, _, evidence = _evidence(connection, assets, entities, performer_ids, behavior=False, tag_limit=30)
     return {'scenes': scenes, 'traits': evidence['actor_traits'], 'scene_tags': evidence['scenes']}

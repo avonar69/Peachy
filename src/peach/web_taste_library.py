@@ -26,7 +26,7 @@ def _assets(connection, since):
     return assets
 
 
-def _evidence(connection, assets, entities, actors, *, behavior=True):
+def _evidence(connection, assets, entities, actors, *, behavior=True, tag_limit=20):
     """按场景去除重复关系并汇总资料维度。"""
     links = defaultdict(set)
     for row in connection.execute('SELECT DISTINCT asset_id,entity_id FROM asset_entity'):
@@ -35,8 +35,10 @@ def _evidence(connection, assets, entities, actors, *, behavior=True):
     plays = Counter()
     trait_scores = Counter()
     trait_items = defaultdict(set)
+    trait_names = {}
     tag_scores = Counter()
     tag_items = defaultdict(set)
+    tag_entities = {}
     profiles = {}
     for aid, asset in assets.items():
         weight = _positive_behavior_score(asset, exclude_disliked=True) if behavior else 1
@@ -48,8 +50,11 @@ def _evidence(connection, assets, entities, actors, *, behavior=True):
             if not weight:
                 continue
             if kind == 'tag':
-                tag_scores[eid] += weight
-                tag_items[eid].add(aid)
+                tag = entities[eid]['canonical_name'].strip().casefold()
+                tag_entities.setdefault(tag, eid)
+                if aid not in tag_items[tag]:
+                    tag_scores[tag] += weight
+                    tag_items[tag].add(aid)
             elif kind == 'performer':
                 if eid not in profiles:
                     profiles[eid] = public(connection, eid)
@@ -57,21 +62,22 @@ def _evidence(connection, assets, entities, actors, *, behavior=True):
                     value = profiles[eid].get(key)
                     if value in ('', None):
                         continue
-                    dimension = (label, str(value))
+                    dimension = (label, str(value).strip().casefold())
+                    trait_names.setdefault(dimension, str(value).strip())
                     # 同一场景中相同特征只贡献一次证据。
                     if aid not in trait_items[dimension]:
                         trait_scores[dimension] += weight
                         trait_items[dimension].add(aid)
     trait_keys = {label: key for key, label in TRAITS.items()}
-    trait_rows = [dict(name=value, dimension=label, trait=trait_keys[label], score=round(score, 2),
+    trait_rows = [dict(name=trait_names[(label, value)], dimension=label, trait=trait_keys[label], score=round(score, 2),
                       peach_items=len(trait_items[(label, value)]))
                   for (label, value), score in sorted(trait_scores.items(), key=lambda pair: (-pair[1], pair[0]))]
     return plays, Counter(eid for group in links.values() for eid in group), {
         'actors': trait_rows[:20],
         'actor_traits': {key: [row for row in trait_rows if row['trait'] == key][:20] for key in TRAITS},
-        'scenes': [dict(name=entities[eid]['canonical_name'], entity_id=eid,
-                       score=round(score, 2), peach_items=len(tag_items[eid]))
-                   for eid, score in sorted(tag_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:20]],
+        'scenes': [dict(name=entities[tag_entities[tag]]['canonical_name'], entity_id=tag_entities[tag],
+                       score=round(score, 2), peach_items=len(tag_items[tag]))
+                   for tag, score in sorted(tag_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:tag_limit]],
     }
 
 

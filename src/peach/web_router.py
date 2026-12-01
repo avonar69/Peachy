@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from .follow_discovery import MAX_SUGGESTIONS, MAX_TERM_LENGTH
 from .actor_details import write as w_actor_details
+from .actor_details import write_selected as w_actor_details_selected
 from .web_scene_metadata import q_scene_metadata, w_scene_metadata, w_rematch_metadata
 from .web_actor_merge import q_actor_merge, w_actor_merge
 from .review_csv import candidate_root_version
@@ -461,6 +462,7 @@ POST_HANDLERS = {
     "/api/entity-name": w_entity_name,
     "/api/entity-alias": w_entity_alias,
     "/api/actor-details": w_actor_details,
+    "/api/actor-details/selected": w_actor_details_selected,
     "/api/scene-metadata": w_scene_metadata,
     "/api/rematch-metadata": w_rematch_metadata,
     "/api/actor-merge": w_actor_merge,
