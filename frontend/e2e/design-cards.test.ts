@@ -563,7 +563,8 @@ describe('设计决定：作品卡、管理页与复核', () => {
            横跨整行，一定落在教程卡上；宽屏上两者不在同一处，这一条只在窄屏量。 */
         const cards = opened.page.locator('#grid [data-media-card][data-id]');
         await opened.page.locator('#selectMode').click();
-        for (const at of [0, 1]) await cards.nth(at).click({ modifiers: ['Control'], position: { x: 20, y: 20 } });
+        /* 教程浮窗与作品卡重叠，布局测量通过卡片事件准备选择状态。 */
+        for (const at of [0, 1]) await cards.nth(at).dispatchEvent('click');
         await opened.page.locator('[data-batch-dock] [data-selection-dock]').waitFor({ timeout: 10_000 });
         await settle(opened.page);
         const probe = await opened.page.evaluate(() => {
