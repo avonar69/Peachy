@@ -100,13 +100,12 @@ describe('内部偏好与口味', () => {
         const response = await route.fetch();
         const data = await response.json();
         data.library_rankings = {
-          actors: Array.from({ length: 20 }, (_, index) => ({ id: index + 1, name: `Actor ${index + 1}`, scenes: 30 - index, plays: index })),
           scenes: Array.from({ length: 20 }, (_, index) => ({ id: index + 1, name: `Scene ${index + 1}`, plays: 30 - index })),
           traits: {
             height: Array.from({ length: 20 }, (_, i) => ({ name: String(150 + i), trait: 'height', dimension: '身高', score: 100 - i, peach_items: 100 - i })),
             hair_color: Array.from({ length: 20 }, (_, i) => ({ name: `Hair ${i + 1}`, trait: 'hair_color', dimension: '发色', score: 20 - i, peach_items: 20 - i })),
           },
-          scene_tags: [{ name: 'Unwatched tag', peach_items: 12 }],
+          scene_tags: Array.from({ length: 20 }, (_, i) => ({ name: i ? `Tag ${i + 1}` : 'Unwatched tag', peach_items: 30 - i })),
         };
         await route.fulfill({ response, json: data });
       });
@@ -115,11 +114,17 @@ describe('内部偏好与口味', () => {
       const { page } = opened;
       await page.getByRole('heading', { name: '统计', exact: true, level: 1 }).waitFor();
       assert.equal(await page.getByRole('tab', { name: '最近看过', exact: true }).getAttribute('aria-selected'), 'true');
-      const actors = page.getByRole('region', { name: '演员馆藏排行' });
-      assert.equal(await actors.locator('li').count(), 20);
-      assert.equal(await actors.locator('ol').count(), 1);
+      assert.equal(await page.getByRole('region', { name: '演员馆藏排行' }).count(), 0);
       const traits = page.getByRole('region', { name: '演员特征统计' });
+      const tags = page.getByRole('region', { name: '场景标签统计' });
       assert.equal(await traits.locator('li').count(), 20);
+      assert.equal(await traits.locator('ol').count(), 1);
+      assert.equal(await tags.locator('li').count(), 20);
+      assert.equal(await tags.locator('ol').count(), 1);
+      const left = await traits.boundingBox(), right = await tags.boundingBox();
+      assert.ok(left && right);
+      if (viewport.mobile) assert.ok(right.y > left.y);
+      else assert.ok(right.x > left.x && Math.abs(right.y - left.y) < 2);
       await traits.getByRole('button', { name: '演员特征', exact: true }).click();
       await page.getByRole('menuitemcheckbox', { name: '身高', exact: true }).click();
       await page.keyboard.press('Escape');
@@ -129,7 +134,7 @@ describe('内部偏好与口味', () => {
       await page.getByRole('tab', { name: '最多播放', exact: true }).click();
       assert.equal(await page.getByRole('list', { name: '场景播放排行' }).locator('li').count(), 20);
       await page.getByRole('tablist', { name: '统计维度' }).getByRole('tab', { name: '内容标签', exact: true }).click();
-      await page.getByText('Unwatched tag', { exact: true }).waitFor();
+      await page.getByRole('tabpanel', { name: '内容标签', exact: true }).getByText('Unwatched tag', { exact: true }).waitFor();
       const geometry = await layout(page);
       assert.ok(geometry.scrollWidth <= geometry.viewportWidth, JSON.stringify(geometry));
       await page.screenshot({ path: `../build/statistics-rankings-${viewport.name}.png`, fullPage: true });

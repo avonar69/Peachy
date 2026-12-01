@@ -67,8 +67,8 @@ export interface StorageSummary {
 
 /** `/api/stats` 的响应。字段与 `web_stats.q_stats` 对齐。 */
 export interface StatsData {
-  library_rankings?: Record<'actors' | 'scenes', { id: number; name: string; plays: number; scenes?: number }[]>
-    & { traits?: ActorTraitGroups; scene_tags?: ActorTraitRow[] };
+  library_rankings?: { scenes: { id: number; name: string; plays: number }[];
+    traits?: ActorTraitGroups; scene_tags?: ActorTraitRow[] };
   by_loc: LocationCount[];
   by_medium: MediumCount[];
   by_library: LibraryCount[];

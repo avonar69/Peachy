@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
-import { entityPath, fmtSize, LOC } from '@peach/legacy/core';
+import { fmtSize, LOC } from '@peach/legacy/core';
 import { MEDIA_SOURCE_ICONS } from '@peach/legacy/ui';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
@@ -384,14 +384,6 @@ export function StatsPage(props: StatsProps) {
       </Tabs>
       {/* 旧 `.insightpanel`：整块一张 16px 的填充卡，页签是卡内顶上那条分段控件。 */}
       <div className="inline-grid min-w-0 gap-5 lg:grid-cols-2">
-        <section className={CARD} aria-label="演员馆藏排行">
-          <h3 className="text-title-2-medium"><span>演员</span> · Top 20</h3>
-          <ol className="flex min-w-0 flex-col gap-3">{(data.library_rankings?.actors || []).map((row, index) => <li key={row.id} className="flex min-w-0 items-center gap-3">
-            <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
-            <a className="min-w-0 grow break-words hover:underline" href={entityPath('performer', row.name, row.id)}>{row.name}</a>
-            <small className="shrink-0 text-text-secondary">{`${row.scenes || 0} 个场景`}</small>
-          </li>)}</ol>
-        </section>
         <section className={CARD} aria-label="演员特征统计">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-title-2-medium"><span>演员特征</span> · Top 20</h3>
@@ -404,6 +396,16 @@ export function StatsPage(props: StatsProps) {
               <small className="shrink-0 text-text-secondary">{`${row.peach_items || 0} 个场景`}</small>
             </li>)}</ol>
           {!traits.length ? <p className="text-text-secondary">选择要显示的演员特征。</p> : null}
+        </section>
+        <section className={CARD} aria-label="场景标签统计">
+          <h3 className="text-title-2-medium"><span>场景标签</span> · Top 20</h3>
+          <ol className="flex min-w-0 flex-col gap-3">{(data.library_rankings?.scene_tags || []).map((row, index) =>
+            <li key={row.name} className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
+              <button type="button" className="min-w-0 grow cursor-pointer break-words text-left hover:underline"
+                onClick={() => props.onTag(row.name)}>{props.tagLabel(row.name)}</button>
+              <small className="shrink-0 text-text-secondary">{`${row.peach_items || 0} 个场景`}</small>
+            </li>)}</ol>
         </section>
       </div>
       <Tabs defaultSelectedKey="recent" className={`${cardClass({ padding: 'none' })} flex flex-col`}>

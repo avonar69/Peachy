@@ -12950,6 +12950,8 @@ var Yo = {
 	演员馆藏排行: "Actors by library scenes",
 	演员特征: "Actor traits",
 	演员特征统计: "Actor trait statistics",
+	场景标签统计: "Scene tag statistics",
+	场景标签: "Scene tags",
 	最多播放: "Most played",
 	"选择要显示的演员特征。": "Select actor traits to display.",
 	场景播放排行: "Scenes by play count",
@@ -149680,33 +149682,6 @@ function npt(e) {
 			className: "inline-grid min-w-0 gap-5 lg:grid-cols-2",
 			children: [/* @__PURE__ */ K("section", {
 				className: w8,
-				"aria-label": "演员馆藏排行",
-				children: [/* @__PURE__ */ K("h3", {
-					className: "text-title-2-medium",
-					children: [/* @__PURE__ */ G("span", { children: "演员" }), " · Top 20"]
-				}), /* @__PURE__ */ G("ol", {
-					className: "flex min-w-0 flex-col gap-3",
-					children: (i.library_rankings?.actors || []).map((e, t) => /* @__PURE__ */ K("li", {
-						className: "flex min-w-0 items-center gap-3",
-						children: [
-							/* @__PURE__ */ G("span", {
-								className: "shrink-0 tabular-nums text-text-secondary",
-								children: t + 1
-							}),
-							/* @__PURE__ */ G("a", {
-								className: "min-w-0 grow break-words hover:underline",
-								href: Qt("performer", e.name, e.id),
-								children: e.name
-							}),
-							/* @__PURE__ */ G("small", {
-								className: "shrink-0 text-text-secondary",
-								children: `${e.scenes || 0} 个场景`
-							})
-						]
-					}, e.id))
-				})]
-			}), /* @__PURE__ */ K("section", {
-				className: w8,
 				"aria-label": "演员特征统计",
 				children: [
 					/* @__PURE__ */ K("div", {
@@ -149747,6 +149722,34 @@ function npt(e) {
 						children: "选择要显示的演员特征。"
 					})
 				]
+			}), /* @__PURE__ */ K("section", {
+				className: w8,
+				"aria-label": "场景标签统计",
+				children: [/* @__PURE__ */ K("h3", {
+					className: "text-title-2-medium",
+					children: [/* @__PURE__ */ G("span", { children: "场景标签" }), " · Top 20"]
+				}), /* @__PURE__ */ G("ol", {
+					className: "flex min-w-0 flex-col gap-3",
+					children: (i.library_rankings?.scene_tags || []).map((t, n) => /* @__PURE__ */ K("li", {
+						className: "flex min-w-0 items-center gap-3",
+						children: [
+							/* @__PURE__ */ G("span", {
+								className: "shrink-0 tabular-nums text-text-secondary",
+								children: n + 1
+							}),
+							/* @__PURE__ */ G("button", {
+								type: "button",
+								className: "min-w-0 grow cursor-pointer break-words text-left hover:underline",
+								onClick: () => e.onTag(t.name),
+								children: e.tagLabel(t.name)
+							}),
+							/* @__PURE__ */ G("small", {
+								className: "shrink-0 text-text-secondary",
+								children: `${t.peach_items || 0} 个场景`
+							})
+						]
+					}, t.name))
+				})]
 			})]
 		}),
 		/* @__PURE__ */ K(eP, {

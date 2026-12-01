@@ -91,13 +91,17 @@ async function open(data: StatsData | null = payload(), props = legacyProps()) {
   return { fetcher, props, ...mounted };
 }
 
-it('全馆藏特征和演员各占一列，最多播放单独切换，标签包含未观看场景', async () => {
-  const { host } = await open(payload({ library_rankings: {
-    actors: [{ id: 1, name: 'Actor A', plays: 2, scenes: 5 }], scenes: [{ id: 2, name: 'Played Scene', plays: 7 }],
+it('全馆藏特征和场景标签各占一列，最多播放单独切换', async () => {
+  const { host, props } = await open(payload({ library_rankings: {
+    scenes: [{ id: 2, name: 'Played Scene', plays: 7 }],
     traits: { hair_color: [{ name: 'BLONDE', dimension: '发色', score: 5, peach_items: 5 }] },
     scene_tags: [{ name: 'Unwatched tag', peach_items: 1 }],
   } }));
   expect(host.querySelector('[aria-label="演员特征统计"]')?.textContent).toContain('BLONDE');
+  expect(host.querySelector('[aria-label="场景标签统计"]')?.textContent).toContain('Unwatched tag');
+  expect(host.querySelector('[aria-label="演员馆藏排行"]')).toBeNull();
+  await click(host.querySelector('[aria-label="场景标签统计"] button'));
+  expect(props.onTag).toHaveBeenCalledWith('Unwatched tag');
   expect(host.querySelector('a[href="/assets/2"]')).toBeNull();
   const tabs = [...host.querySelectorAll('[aria-label="统计维度"] [role=tab]')];
   await click(tabs.find(tab => tab.textContent === '最多播放'));

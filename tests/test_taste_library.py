@@ -99,8 +99,6 @@ class TasteLibraryTests(unittest.TestCase):
             upsert_asset_entity(connection, kind='performer', name='Actor A', asset_id=99, role='performer', source='test', update_entity_metadata=False)
             view = rankings(connection)
         self.assertIn(99, [row['id'] for row in view['scenes']])
-        self.assertIn('Unwatched Actor', [row['name'] for row in view['actors']])
-        self.assertEqual(next(row['scenes'] for row in view['actors'] if row['name'] == 'Actor A'), 5)
         self.assertEqual(view['traits']['eye_color'][0]['peach_items'], 5)
         self.assertEqual(view['traits']['eye_color'][0]['score'], 5)
         self.assertIn('Unwatched Tag', [row['name'] for row in view['scene_tags']])

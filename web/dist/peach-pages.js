@@ -9165,6 +9165,8 @@ var p = /* @__PURE__ */ o(((e) => {
 	演员馆藏排行: "Actors by library scenes",
 	演员特征: "Actor traits",
 	演员特征统计: "Actor trait statistics",
+	场景标签统计: "Scene tag statistics",
+	场景标签: "Scene tags",
 	最多播放: "Most played",
 	"选择要显示的演员特征。": "Select actor traits to display.",
 	场景播放排行: "Scenes by play count",
