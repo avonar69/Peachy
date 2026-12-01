@@ -22,6 +22,10 @@ def _entities(database, selected):
             entity['remote'] = [row[0] for row in connection.execute(
                 "SELECT external_id FROM entity_external_ref WHERE entity_id=? AND provider='stashdb'",
                 (entity['id'],))]
+            if entity['kind'] == 'performer':
+                from .actor_details import metadata
+                profile = metadata(connection, entity['id']).get('stashdb_profile') or {}
+                entity['links_synced'] = 'links' in profile and profile.get('id') in entity['remote']
     return entities
 
 
@@ -38,13 +42,15 @@ def _cached(config, entity, policy, *, force=False):
         cached.get('ok') and (installed or target.exists() or not cached.get('had_image'))
         or not force and (policy['skip_failed']
             or fresh and not cached.get('ok') and not cached.get('failed')))
-    return path, token, (entity['remote'] and installed) or reusable
+    complete = entity['kind'] != 'performer' or not entity['remote'] or entity.get('links_synced', False)
+    return path, token, complete and ((entity['remote'] and installed) or reusable)
 
 
 def _match(client, entity):
     client.incomplete = False
     if len(entity['remote']) == 1:
         candidates = [(client.performer if entity['kind'] == 'performer' else client.studio)(entity['remote'][0])]
+        candidates = [item for item in candidates if item and item.get('id') == entity['remote'][0]]
     else:
         candidates = (client.performers if entity['kind'] == 'performer' else client.studios)(entity['name'])
         known = {stashdb_matching.key(name) for name in [entity['name'], *entity['aliases']]}

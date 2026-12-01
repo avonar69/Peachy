@@ -366,7 +366,9 @@ def apply_performer(config, database, performer_id, remote_id, *, client=None):
         with database.read_connection() as connection:
             bound = connection.execute("SELECT 1 FROM entity_external_ref WHERE entity_id=? AND provider='stashdb' "
                 "AND external_kind='performer' AND external_id=?", (performer_id, remote_id)).fetchone()
-        if bound:
+            from .actor_details import metadata
+            profile = metadata(connection, performer_id).get('stashdb_profile') or {}
+        if bound and profile.get('id') == remote_id and 'links' in profile:
             return {'ok': True, 'actor_photos': 0, 'skipped': 1}
     owned = client is None
     client = client or stashdb_client.Client(config)

@@ -1,6 +1,8 @@
 """演员资料的来源快照、手工覆盖和公开读写契约。"""
 import json
 from datetime import date
+from urllib.parse import urlsplit
+from uuid import UUID
 
 from .entities import normalize_entity_name
 from .performer_header import age_on
@@ -9,6 +11,47 @@ from .performer_profiles import read_profile
 GENDERS = ('MALE', 'FEMALE', 'TRANSGENDER_MALE', 'TRANSGENDER_FEMALE', 'INTERSEX', 'NON_BINARY')
 FIELDS = ('gender', 'birth_date', 'career_start_year', 'career_end_year', 'height', 'measurements',
           'breast_type', 'nationality', 'ethnicity', 'eye_color', 'hair_color')
+
+
+def stashdb_identity(value):
+    """只接收 StashDB 演员页并归一化身份。"""
+    parsed = urlsplit(value)
+    parts = parsed.path.strip('/').split('/')
+    if (parsed.scheme != 'https' or parsed.netloc.lower() != 'stashdb.org'
+            or parsed.query or parsed.fragment or len(parts) != 2 or parts[0] != 'performers'):
+        raise ValueError('Enter a valid StashDB performer URL.')
+    try:
+        return str(UUID(parts[1]))
+    except ValueError:
+        raise ValueError('Enter a valid StashDB performer URL.') from None
+
+
+def _bind_url(connection, entity_id, value):
+    if value is None:
+        return
+    remote = stashdb_identity(value) if value else ''
+    if remote and connection.execute("SELECT 1 FROM entity_external_ref WHERE provider='stashdb' "
+            "AND external_kind='performer' AND external_id=? AND entity_id<>?", (remote, entity_id)).fetchone():
+        raise ValueError('This StashDB performer is already linked to another actor.')
+    connection.execute("DELETE FROM entity_external_ref WHERE entity_id=? AND provider='stashdb' "
+        "AND external_kind='performer'", (entity_id,))
+    if remote:
+        connection.execute("INSERT INTO entity_external_ref(entity_id,provider,external_kind,external_id,metadata_json) "
+            "VALUES(?,'stashdb','performer',?,?)", (entity_id, remote, json.dumps({'source': 'manual'})))
+
+
+def _links(performer):
+    result = {}
+    for item in performer.get('urls') or []:
+        url = str(item.get('url') or '').strip()
+        try:
+            parsed = urlsplit(url)
+        except ValueError:
+            continue
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+            continue
+        result.setdefault(url, {'url': url, 'label': str((item.get('site') or {}).get('name') or parsed.hostname)})
+    return list(result.values())
 
 
 def gender_filter(value):
@@ -46,6 +89,10 @@ def public(connection, entity_id, today=None):
     if age is not None and age >= 0:
         result['age'] = age
     result['edited_fields'] = list(edits)
+    binding = connection.execute("SELECT external_id FROM entity_external_ref WHERE entity_id=? "
+        "AND provider='stashdb' AND external_kind='performer' ORDER BY external_id LIMIT 1", (entity_id,)).fetchone()
+    result['stashdb_url'] = f'https://stashdb.org/performers/{binding[0]}' if binding else ''
+    result['stashdb_links'] = source.get('links', []) if binding and source.get('id') == binding[0] else []
     return result
 
 
@@ -56,6 +103,7 @@ def sync(connection, entity_id, performer):
     band = str(measurements.get('band_size') or '') + str(measurements.get('cup_size') or '')
     size = ' / '.join(str(value or '—') for value in (band, measurements.get('waist'), measurements.get('hip')))
     stored['stashdb_profile'] = {
+        'id': performer.get('id') or '', 'links': _links(performer),
         **{key: performer.get(key) or '' for key in FIELDS if key not in ('measurements', 'nationality')},
         'measurements': size if any(measurements.values()) else '', 'nationality': performer.get('country') or '',
     }
@@ -73,7 +121,7 @@ def write(contract, body):
     if type(entity_id) is not int or entity_id < 1:
         raise ValueError('Choose an actor from your library.')
     values = body.get('values')
-    if not isinstance(values, dict) or set(values) - set(FIELDS):
+    if not isinstance(values, dict) or set(values) - {*FIELDS, 'stashdb_url'}:
         raise ValueError('Enter valid actor details.')
     cleaned = {}
     for key, value in values.items():
@@ -98,6 +146,8 @@ def write(contract, body):
         cleaned[key] = value
     with contract.database.write_transaction() as connection:
         stored = metadata(connection, entity_id)
+        if 'stashdb_url' in cleaned:
+            _bind_url(connection, entity_id, cleaned.pop('stashdb_url'))
         edits = stored.setdefault('actor_profile_edits', {})
         for key, value in cleaned.items():
             if value is None:

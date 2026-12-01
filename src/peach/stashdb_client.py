@@ -23,7 +23,7 @@ DEFAULTS = dict(enabled=False, actor_images=True, scene_images=True, correct_cas
     skip_failed=False, only_new_media=False, fingerprint_matching=False)
 _LOCK = threading.Lock()
 _LAST = 0.0
-PERFORMER_FIELDS = '''id name disambiguation aliases deleted gender images{id url width height}
+PERFORMER_FIELDS = '''id name disambiguation aliases deleted gender urls{url site{name}} images{id url width height}
 birth_date career_start_year career_end_year height band_size cup_size waist_size hip_size
 breast_type country ethnicity eye_color hair_color'''
 SCENE_FIELDS = f'''id title release_date duration deleted fingerprints{{algorithm hash duration reports submissions}} tags{{id name}} studio{{id name aliases parent{{id name aliases}}}}
