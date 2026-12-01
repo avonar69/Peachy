@@ -64,7 +64,8 @@ describe('English interface and ultrawide fullscreen', () => {
     });
     try {
       const page = opened.page;
-      await page.getByText('There is not enough evidence to form a stable taste profile.', { exact: true }).waitFor();
+      await page.getByText('Still learning', { exact: true }).waitFor();
+      assert.equal(await page.getByText('There is not enough evidence to form a stable taste profile.', { exact: true }).count(), 0);
       await page.screenshot({ path: path.join(screenshots, `taste-${viewport.name}.png`), fullPage: true });
       await page.goto(new URL('/data-cleanup', page.url()).href);
       const organize = page.getByRole('region', { name: 'Organize', exact: true });
