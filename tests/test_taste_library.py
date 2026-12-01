@@ -77,18 +77,28 @@ class TasteLibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.view(genders='invalid')
 
-    def test_taste_columns_are_limited_to_ten_dimensions(self):
+    def test_taste_columns_are_limited_to_twenty_dimensions(self):
         with self.database.write_transaction() as connection:
-            for index in range(12):
+            for index in range(25):
                 upsert_asset_entity(connection, kind='tag', name=f'Tag {index}', asset_id=1, role='tag', source='test')
             for index, eid in enumerate((self.actor, self.other)):
                 values = {key: f'Value {index}' for key in ('ethnicity', 'eye_color', 'hair_color', 'nationality', 'measurements', 'breast_type')}
                 values['height'] = 170 + index
                 connection.execute('UPDATE entity SET metadata_json=? WHERE id=?', (json.dumps({'stashdb_profile': values}), eid))
         view = self.view()
-        self.assertEqual(len(view['tastes']['actors']), 10)
-        self.assertEqual(len(view['tastes']['scenes']), 10)
+        self.assertEqual(len(view['tastes']['actors']), 14)
+        self.assertEqual(len(view['tastes']['scenes']), 20)
         self.assertEqual(self.view(genders='none')['tastes']['actors'], [])
+
+    def test_statistics_include_unwatched_library_scenes(self):
+        from peach.web_stats_rankings import rankings
+        with self.database.write_transaction() as connection:
+            connection.execute("INSERT INTO asset(id,location,path,name,medium) VALUES(99,'local','R:\\unwatched.mp4','Unwatched','video')")
+            upsert_asset_entity(connection, kind='performer', name='Unwatched Actor', asset_id=99, role='performer', source='test')
+            view = rankings(connection)
+        self.assertIn(99, [row['id'] for row in view['scenes']])
+        self.assertIn('Unwatched Actor', [row['name'] for row in view['actors']])
+        self.assertEqual(next(row['scenes'] for row in view['actors'] if row['name'] == 'Actor A'), 4)
 
     def test_browser_actor_signals_follow_the_selected_gender(self):
         with self.database.write_transaction() as connection:

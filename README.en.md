@@ -74,7 +74,9 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **Add JAV from your browser**: detect or select a video code on JavDB, MissAV, Jable and other sites, then send it to Peach for cloud download and library ingestion. The [userscript](https://github.com/peach-mitao/peach-userscript) is maintained independently by upstream; see [installation and pairing](docs/JAV_BROWSER.md).
 - **Taste preferences**: combine viewing, feedback, your library, browser history, bookmarks and follows to understand your preferences. Read history and bookmarks from supported local browsers in one action, or import HTML bookmarks and Chromium Bookmarks JSON. Stop reading a source or remove it when needed. See [taste data sources](docs/TASTE_SOURCES.md).
 
-Preferences opens on **Peach Interior**, with most-watched Actors, Studios and Scenes. **Rated** ranks actors and studios by their rated scenes, excluding unrated videos. **Taste** pairs your top 10 actor traits with your top 10 scene tags. Actor lists and traits follow the saved Actors gender filter by default; this can be turned off in Preferences for each browser.
+**Statistics** and **Taste** are sidebar pages below Flagged. Taste opens on **Peach Interior**, with most-watched Actors, Studios and Scenes, followed by **Rated** and your top 20 actor traits and scene tags. Rankings stay expanded and read down each ten-row column. Actor lists and traits follow the saved Actors gender filter by default; each browser can turn this off. Statistics includes all-library actor and scene rankings and opens its bottom panel on Recently viewed.
+
+Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 

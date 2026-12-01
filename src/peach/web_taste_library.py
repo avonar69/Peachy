@@ -65,10 +65,10 @@ def _evidence(connection, assets, entities, actors):
     return plays, Counter(eid for group in links.values() for eid in group), {
         'actors': [dict(name=value, dimension=label, score=round(score, 2),
                         peach_items=len(trait_items[(label, value)]))
-                   for (label, value), score in sorted(trait_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:10]],
+                   for (label, value), score in sorted(trait_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:20]],
         'scenes': [dict(name=entities[eid]['canonical_name'], entity_id=eid,
                        score=round(score, 2), peach_items=len(tag_items[eid]))
-                   for eid, score in sorted(tag_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:10]],
+                   for eid, score in sorted(tag_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:20]],
     }
 
 

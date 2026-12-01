@@ -76,7 +76,9 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **Add JAV from your browser**: detect or select a video code on JavDB, MissAV, Jable and other sites, then send it to Peach for cloud download and library ingestion. The [userscript](https://github.com/peach-mitao/peach-userscript) is maintained independently by upstream; see [installation and pairing](docs/JAV_BROWSER.md).
 - **Taste preferences**: combine viewing, feedback, your library, browser history, bookmarks and follows to understand your preferences. Read history and bookmarks from supported local browsers in one action, or import HTML bookmarks and Chromium Bookmarks JSON. Stop reading a source or remove it when needed. See [taste data sources](docs/TASTE_SOURCES.md).
 
-Preferences opens on **Peach Interior**, with most-watched Actors, Studios and Scenes. **Rated** ranks actors and studios by their rated scenes, excluding unrated videos. **Taste** pairs your top 10 actor traits with your top 10 scene tags. Actor lists and traits follow the saved Actors gender filter by default; this can be turned off in Preferences for each browser.
+**Statistics** and **Taste** are sidebar pages below Flagged. Taste opens on **Peach Interior**, with most-watched Actors, Studios and Scenes, followed by **Rated** and your top 20 actor traits and scene tags. Rankings stay expanded and read down each ten-row column. Actor lists and traits follow the saved Actors gender filter by default; each browser can turn this off. Statistics includes all-library actor and scene rankings and opens its bottom panel on Recently viewed.
+
+Actor profiles accept a StashDB performer URL in **Edit actor info**. Rematch metadata uses that exact identity when linked. The profile shows the StashDB URL below aliases and a links button beside Sync. **Resync Actors** fills profile links directly from existing StashDB identities without querying scenes.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
@@ -259,7 +261,9 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 - **浏览器添加 JAV**：在 JavDB、MissAV、Jable 等站点识别或选中番号，一键交给 Peach 云下载入库。[用户脚本](https://github.com/peach-mitao/peach-userscript)由上游独立维护，见[安装与配对](docs/JAV_BROWSER.md)。
 - **口味**：结合观看、反馈、馆藏、浏览历史、书签与关注关系分析偏好。一次读取本机浏览器的历史和书签，也可导入 HTML 书签或 Chromium Bookmarks JSON；来源可停止读取或删除。见[口味数据来源](docs/TASTE_SOURCES.md)。
 
-偏好页默认打开「Peach 内部」，可查看最多观看的演员、厂牌与场景。「评分排行」按已评分场景计算演员和厂牌平均分，未评分作品不计入。「口味画像」并列展示前十个演员资料特征与场景标签；演员榜和特征默认跟随演员页保存的性别筛选，可在每个浏览器单独关闭。
+「统计」与「口味」位于侧栏「已标记」下方。口味默认打开「Peach 内部」，依次展示最多观看的演员、厂牌与场景、评分排行、前二十个演员资料特征与场景标签；排行完整展开，每列十项，按列递增。演员榜和特征默认跟随演员页保存的性别筛选，可在每个浏览器单独关闭。统计包含全馆藏演员和场景排行，底部面板默认显示最近看过。
+
+演员资料编辑支持 StashDB 演员页地址，重新匹配资料时按已绑定身份直接查询。地址显示在别名下方，同步按钮旁的外链按钮展示来源网站。「重新同步演员」按现有 StashDB 身份补齐外链，不查询场景。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 

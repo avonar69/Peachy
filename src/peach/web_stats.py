@@ -459,6 +459,8 @@ def q_stats(contract: WebContract):
         )[:12]
         out["play_activity"] = _play_activity(c, has_follow)
         out["replays"] = _replays(c, has_follow)
+        from .web_stats_rankings import rankings
+        out['library_rankings'] = rankings(c)
     out["storage_volumes"] = _storage_volumes()
     measured = [row for row in out["storage_volumes"] if row["total"] is not None]
     out["storage_summary"] = {

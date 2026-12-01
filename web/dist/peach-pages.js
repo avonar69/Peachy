@@ -9161,7 +9161,9 @@ var p = /* @__PURE__ */ o(((e) => {
 	收藏: "Favorites",
 	收藏夹: "Favorites",
 	统计: "Statistics",
-	口味: "Preferences",
+	口味: "Taste",
+	演员馆藏排行: "Actors by library scenes",
+	场景播放排行: "Scenes by play count",
 	活动: "Activity",
 	设置: "Settings",
 	配置: "Configuration",
@@ -50178,6 +50180,9 @@ var p = /* @__PURE__ */ o(((e) => {
 	"Thumbs up": "喜歡",
 	"Thumbs down": "不喜歡"
 }, ee = {
+	"StashDB URL": "StashDB 地址",
+	"StashDB links": "StashDB 外链",
+	"No synced links. Rematch metadata or resync actors to fetch links.": "尚无同步外链。请重新匹配资料或重新同步演员以获取外链。",
 	"A configured folder receives downloads from the debrid icons. Leave it blank to download in your browser.": "配置的文件夹接收来自清除图标的下载。将其留空以在浏览器中下载。",
 	"A scan is already running. Stop it or wait for it to finish, then start resync.": "扫描已在运行。停止它或等待它完成，然后开始重新同步。",
 	"API key": "API 密钥",

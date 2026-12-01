@@ -40,7 +40,7 @@ import { useBackgroundJob } from '../background-job';
 import type { TasteProps } from '../bundle';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
-import { ExpandableRanking } from '../components/expandable-ranking';
+import { RankingColumns } from '../components/ranking-columns';
 import { LEGACY_AVATAR_IMG } from '../components/legacy-avatar';
 import { TaskProgress } from '../components/task-progress';
 import { Note } from '../components/note';
@@ -64,7 +64,6 @@ import {
 import { actorGenderSelection } from '../../actor-genders';
 
 /** 收起时露这么多条名次。二十条一次铺开会把下面几块整个顶到屏外。 */
-const RANK_PREVIEW = 10;
 
 const MENU_ROW = cx(MENU_ITEM, MENU_ITEM_INTERACTIVE, 'text-body-2-medium');
 const CARD = `${cardClass()} flex flex-col gap-4`;
@@ -80,7 +79,6 @@ const NO_BROWSER_TAG_HINT = '采集浏览记录后，这里会列出浏览过的
 const NO_BROWSER_CREATOR_HINT = '采集浏览记录后，这里会列出浏览过的创作者。';
 const NO_DOMAIN_HINT = '采集浏览记录后，这里会列出常访问的网站。';
 const NO_PEACH_TAG_HINT = '在 Peach 里播放或评价作品后，这里会列出对应的标签。';
-const NO_PEACH_CREATOR_HINT = '在 Peach 里播放或评价作品后，这里会列出对应的创作者。';
 const NO_PEACH_PERFORMER_HINT = '在 Peach 里播放或评价作品后，这里会列出对应的女优。';
 const GUIDE_LOCAL = '在运行 Peach 的电脑上使用浏览器：点上面的「读取浏览器记录」。';
 const GUIDE_REMOTE = '记录在其他设备上：导出文件后，选择「导入历史文件」或「导入书签文件」。书签支持浏览器导出的 HTML 文件和 Chromium Bookmarks JSON 文件。';
@@ -144,8 +142,7 @@ function RankList({ rows, kind, visual, empty, onSignal, navigate }: RankListPro
   }
   const shares = rankShares(rows);
   return (
-    <ExpandableRanking previewCount={RANK_PREVIEW}
-      className="inline-grid w-full gap-x-7 gap-y-2 sm:grid-cols-2">
+    <RankingColumns>
         {rows.map((row, index) => {
           const clickable = !!kind && !!row.peach_items;
           const domain = String(row.source_domain || '');
@@ -199,7 +196,7 @@ function RankList({ rows, kind, visual, empty, onSignal, navigate }: RankListPro
             </li>
           );
         })}
-    </ExpandableRanking>
+    </RankingColumns>
   );
 }
 
@@ -257,10 +254,10 @@ function AnalysisCard({ data, onSignal, navigate }:
         {(['actors', 'scenes'] as const).map((kind) => <section key={kind} className={`${TILE} min-w-0`} aria-label={kind === 'actors' ? '演员口味' : '场景口味'}>
           <h4 className="mb-3 flex items-center gap-2 text-body-medium text-text-primary">
             {kind === 'actors' ? <RiEyeLine aria-hidden className="size-5" /> : <RiPriceTag3Line aria-hidden className="size-5" />}
-            {kind === 'actors' ? '演员' : '场景'}<span className="ml-auto text-caption-1-regular text-text-secondary">Top 10</span>
+            {kind === 'actors' ? '演员' : '场景'}<span className="ml-auto text-caption-1-regular text-text-secondary">Top 20</span>
           </h4>
-          {data.tastes?.[kind]?.length ? <ol className="flex flex-col gap-3">
-            {data.tastes[kind].slice(0, 10).map((row, index) => <li key={`${row.dimension || ''}:${row.name}`} className="flex min-w-0 items-center gap-3">
+          {data.tastes?.[kind]?.length ? <RankingColumns>
+            {data.tastes[kind].slice(0, 20).map((row, index) => <li key={`${row.dimension || ''}:${row.name}`} className="flex min-w-0 items-center gap-3">
               <span className="w-5 shrink-0 text-title-2-medium tabular-nums text-text-tertiary">{index + 1}</span>
               <div className="flex min-w-0 grow flex-col gap-1">
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
@@ -273,12 +270,12 @@ function AnalysisCard({ data, onSignal, navigate }:
                 <Progress label={row.name} value={row.score || 0} max={Math.max(1, data.tastes?.[kind]?.[0]?.score || 0)} />
               </div>
             </li>)}
-          </ol> : <EmptyState shell="plain" icon={RiCompassLine} title="仍在发现你的口味">{kind === 'actors' ? '观看并完善演员资料，发现喜欢的特征。' : NO_PEACH_TAG_HINT}</EmptyState>}
+          </RankingColumns> : <EmptyState shell="plain" icon={RiCompassLine} title="仍在发现你的口味">{kind === 'actors' ? '观看并完善演员资料，发现喜欢的特征。' : NO_PEACH_TAG_HINT}</EmptyState>}
         </section>)}
       </div>
       {analysis.points?.length ? (
         <div className="inline-grid w-full gap-3 sm:grid-cols-2">
-          {analysis.points.map((point) => (
+          {analysis.points.filter(point => point.label !== 'Peach 印证').map((point) => (
             <div key={point.label} className={`flex min-w-0 flex-col gap-1 ${TILE}`}>
               <span className="text-caption-1-regular text-text-secondary">{point.label}</span>
               <b className="text-body-2-medium break-words text-text-primary">{point.text}</b>
@@ -508,6 +505,7 @@ export function TastePage(props: TasteProps) {
 
   return (
     <Page>
+      <h1 className="text-title-1-medium text-text-primary">口味</h1>
       <Tabs selectedKey={evidence} onSelectionChange={(key) => setEvidence(String(key))}
         className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -515,7 +513,6 @@ export function TastePage(props: TasteProps) {
           <TabList aria-label="口味证据来源" className={SEGMENTED_TRACK}>
             <Tab id="peach" className={SEGMENT}>Peach 内部</Tab>
             <Tab id="browser" className={SEGMENT}>浏览器记录</Tab>
-            <Tab id="rated" className={SEGMENT}>评分排行</Tab>
           </TabList>
           <div className="flex flex-wrap items-center gap-2">
             <Select aria-label="分析范围" selectedKey={range}
@@ -614,21 +611,18 @@ export function TastePage(props: TasteProps) {
           <h3 className="text-title-2-medium text-text-primary">最多观看</h3>
           <DimensionPanels label="Peach 口味维度" onSignal={onSignal} navigate={navigate}
             panels={[
-              { id: 'tags', name: '标签', props: { rows: rank.peach_tags || [], kind: 'tag', visual: 'none', empty: NO_PEACH_TAG_HINT } },
-              { id: 'creators', name: '创作者', props: { rows: rank.peach_creators || [], kind: 'creator', visual: 'creator', empty: NO_PEACH_CREATOR_HINT } },
               { id: 'performers', name: '演员', props: { rows: rank.watched_performers || [], kind: 'performer', visual: 'entity', empty: NO_PEACH_PERFORMER_HINT } },
               { id: 'studios', name: '厂牌', props: { rows: rank.watched_studios || [], kind: 'studio', visual: 'entity', empty: '观看场景后，这里会列出对应的厂牌。' } },
               { id: 'scenes', name: '场景', props: { rows: rank.watched_scenes || [], kind: '', visual: 'none', empty: '观看场景后，这里会列出最多播放的场景。' } },
             ]} />
-        </TabPanel>
-        <TabPanel id="rated" className="flex flex-col gap-5">
+          <h3 className="text-title-2-medium text-text-primary">评分排行</h3>
           <DimensionPanels label="最高评分" onSignal={onSignal} panels={[
             { id: 'performers', name: '演员', props: { rows: rank.rated_performers || [], kind: 'performer', visual: 'entity', empty: '评价场景后，这里会列出演员的平均评分。' } },
             { id: 'studios', name: '厂牌', props: { rows: rank.rated_studios || [], kind: 'studio', visual: 'entity', empty: '评价场景后，这里会列出厂牌的平均评分。' } },
           ]} />
+          <AnalysisCard data={data} onSignal={onSignal} navigate={navigate} />
         </TabPanel>
       </Tabs>
-      <AnalysisCard data={data} onSignal={onSignal} navigate={navigate} />
       {evidence === 'browser' ? <SourceList sources={data.sources || []} browsers={data.browsers || []} window={range} toast={toast} /> : null}
     </Page>
   );

@@ -744,6 +744,10 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 
 ## 口味来源与偏好
 
+口味与统计复用侧栏持久设置及既有路由，首次独立入口使用版本标记补入导航，后续显隐仍由用户顺序决定。完整榜单共用 `RankingColumns`，每列十项、最多二十项；馆藏统计从有效视频与去重实体关系读取，包括未观看视频。评分沿用场景反馈汇总，不计未评分条目。
+
+演员外链复用 StashDB 的 `entity_external_ref` 身份、`actor_details` 来源快照和既有重新同步任务。[Stash-box Performer 协议](https://github.com/stashapp/stash-box/blob/develop/graphql/schema/types/performer.graphql) 提供 `urls` 与 `findPerformer` 身份查询，链接取 `url`、`site.name`。手工地址只接收 StashDB 演员页，身份重复拒绝保存；来源外链仅展示 HTTP(S)，按地址去重，手工资料覆盖保留。不新增依赖或数据库迁移。
+
 书签复用 `beautifulsoup4==4.15.0`（MIT，现有依赖）解析 Netscape HTML，JSON 和时间戳使用 Python 3.14 标准库；Firefox 复用现有 SQLite 一致快照，私有来源、停止读取、上传及删除入口沿用历史模块。浏览器格式依据 Chromium `BookmarkCodec` 的 `roots/children/type/url/date_added` 与 Mozilla Places 的 `moz_bookmarks/moz_places`，不复制外部实现代码。隔离样本覆盖 HTML 实体、日期缺失、重复 URL、非 HTTP(S) 过滤、Chromium 书签独立资料、Firefox 快照及失败保留；接口与偏好测试使用临时数据库，无新增依赖或 ledger 迁移。
 
 标题题材复用 `genre_taxonomy` 的中英日内容词表、`pyahocorasick==2.3.1` 的最长匹配和现有规范身份别名索引；Peach 保留标题省写过滤、英文词边界、成人上下文及 URL 与标题的同义去重。隔离样本覆盖仅 ID 的详情 URL、标题名称及别名、Rule34 标签交叉证据、全半角、负向条件与普通页面误匹配；不请求原页面，不新增分词或模型依赖。

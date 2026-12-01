@@ -13,6 +13,7 @@ import {
 } from '../../src/react/entity-hero/entity-hero';
 import { queryClient } from '../../src/react/query';
 import { click, mount, settle } from './render';
+import { translate } from '../../src/i18n';
 
 afterEach(() => { queryClient.clear() });
 notifyManager.setScheduler((notify) => notify());
@@ -54,6 +55,21 @@ async function open(initial: EntityHeroProps) {
 }
 
 describe('排版用的纯函数', () => {
+  it('演员身份地址在资料卡可见，外链按钮打开来源网站', async () => {
+    const url = 'https://stashdb.org/performers/22222222-2222-4222-8222-222222222222';
+    const host = await open(props({ entity: performer({ actor_details: { stashdb_url: url,
+      stashdb_links: [{ label: 'Official', url: 'https://example.com/actor' }] } }) }));
+    expect(host.querySelector(`a[href="${url}"]`)).not.toBeNull();
+    const buttons = [...host.querySelectorAll('[data-entity-title] button')];
+    const linksIndex = buttons.findIndex(button => button.getAttribute('aria-label') === translate('StashDB links'));
+    expect(linksIndex).toBeGreaterThan(0);
+    expect(buttons[linksIndex + 1]?.getAttribute('aria-label')).toBe(translate('Edit actor info'));
+    await click(buttons[linksIndex]);
+    expect(document.querySelector('[role=dialog] a')?.getAttribute('href')).toBe('https://example.com/actor');
+    await click([...document.querySelectorAll('[role=dialog] button')].find(button => button.textContent === translate('Close')));
+    await click(buttons[linksIndex + 1]);
+    expect(document.querySelector<HTMLInputElement>('input[type=url]')?.value).toBe(url);
+  });
   it.each(['performer', 'studio'])('%s 显示个人评分均值和偏好计数', async (kind) => {
     const host = await open(props({ kind, entity: performer({ scene_feedback: {
       average_stars: 3.75, rated_count: 2, thumbs_up: 4, thumbs_down: 1,

@@ -93,6 +93,7 @@ class SettingsRoundTripTests(unittest.TestCase):
     def test_an_unset_profile_reads_the_default_order(self):
         self.assertEqual(q_settings(self.contract),
                          {"sidebarOrder": list(DEFAULT_SIDEBAR_ORDER),
+                          "insightNavigationVersion": 1,
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "feedHideGroupCompilations": True,
@@ -132,6 +133,7 @@ class SettingsRoundTripTests(unittest.TestCase):
         order = ["", "follow", "tags", "trash"]
         self.assertEqual(w_settings(self.contract, {"sidebarOrder": order}),
                          {"ok": True, "sidebarOrder": order,
+                          "insightNavigationVersion": 1,
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "feedHideGroupCompilations": True,
@@ -186,6 +188,16 @@ class SettingsRoundTripTests(unittest.TestCase):
         w_settings(self.contract, {"sidebarOrder": ["", "tags"]})
         self.assertEqual(self._stored_json()["futureKey"], "keep me")
 
+    def test_insight_entries_migrate_once_and_can_be_hidden(self):
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE profile SET settings_json=? WHERE id='local-default'",
+                    (json.dumps({'sidebarOrder': ['', 'flagged', 'follow', 'manage']}),))
+        con.commit()
+        con.close()
+        self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'flagged', 'stats', 'taste', 'follow', 'manage'])
+        w_settings(self.contract, {'sidebarOrder': ['', 'flagged', 'manage']})
+        self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'flagged', 'manage'])
+
     def test_a_corrupt_blob_reads_as_unset_rather_than_breaking_the_page(self):
         con = sqlite3.connect(self.db)
         con.execute("UPDATE profile SET settings_json='not json' WHERE id='local-default'")
@@ -237,7 +249,7 @@ class ContractRegistrationTests(unittest.TestCase):
         # 是从别处发起的动作，只在可加清单里。
         self.assertEqual(
             DEFAULT_SIDEBAR_ORDER,
-            ("", "follow", "jav", "performers", "tags", "studios", "flagged", "manage"))
+            ("", "follow", "jav", "performers", "tags", "studios", "flagged", "stats", "taste", "manage"))
         self.assertNotIn("playlists", DEFAULT_SIDEBAR_ORDER)
         self.assertIn("playlists", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertIn("immerse", web_settings.OPTIONAL_SIDEBAR_KEYS)

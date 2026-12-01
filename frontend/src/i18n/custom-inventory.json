@@ -584,5 +584,8 @@
   "Average scene rating",
   "Rated scenes",
   "Thumbs up",
-  "Thumbs down"
+  "Thumbs down",
+  "StashDB URL",
+  "StashDB links",
+  "No synced links. Rematch metadata or resync actors to fetch links."
 ]

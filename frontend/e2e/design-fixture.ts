@@ -91,6 +91,7 @@ export async function openTaste(browser: Browser, viewport: typeof DESKTOP): Pro
       peach_performers: [face(901, '演示女优')],
       watched_performers: [face(901, '演示女优')],
       peach_creators: [face(902, '演示创作者')],
+      browser_creators: [face(902, '演示创作者')],
     } } });
   });
   await opened.page.route(/\/entity-image\?/, (route) => route.fulfill({

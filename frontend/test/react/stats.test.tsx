@@ -273,7 +273,7 @@ it('类别名放不下就截断加省略号，轴宽跟着最长的名字走并�
 it('覆盖率那一层的每条进度用同一对分子分母，不另算一遍', async () => {
   const { host } = await open();
   await click(tabNamed(host, '内容标签'));
-  const bars = [...host.querySelectorAll('[role=progressbar]')];
+  const bars = [...host.querySelector('[role=tabpanel]')!.querySelectorAll('[role=progressbar]')];
   expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual([
     '有创作者：3 / 4', '有番号：2 / 4', '有厂牌：1 / 4', '已抽帧：4 / 4', '已探测时长：4 / 4',
   ]);
@@ -310,6 +310,7 @@ it('按字节计的卷在百格画布上按真实比例画出已用那一段，�
 it('排行收起时后两项不可交互，箭头原地展开并能收回', async () => {
   const tags = Array.from({ length: 12 }, (_, index) => ({ k: `tag:${index}`, n: 12 - index, cat: 'genre' }));
   const { host } = await open(payload({ top_tags: tags }));
+  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
   const rows = host.querySelectorAll('ol li');
   const expand = host.querySelector<HTMLButtonElement>('button[aria-label="展开更多排名"]');
   expect(rows).toHaveLength(12);
@@ -325,6 +326,7 @@ it('排行收起时后两项不可交互，箭头原地展开并能收回', asyn
 
 it('点一个内容标签把键交回给壳，页面自己不跳转', async () => {
   const { host, props } = await open();
+  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
   await click(host.querySelector('ol li button'));
   expect(props.onTag.mock.calls).toEqual([['tag:a']]);
 });
@@ -365,6 +367,7 @@ const linkNamed = (root: ParentNode, name: string) =>
 
 it('没有内容标签时空态给一枚「补全资料」按钮，去数据整理页', async () => {
   const { host } = await open(payload({ top_tags: [] }));
+  await click(host.querySelector('[aria-label="统计维度"] [role=tab]'));
   const link = linkNamed(host, '补全资料');
   expect(link?.getAttribute('href')).toBe('/data-cleanup');
   expect(looksLikeButton(link)).toBe(true);

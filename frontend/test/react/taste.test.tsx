@@ -172,7 +172,7 @@ it('口味维度取分数最高的几个：雷达三到六个，排行条最多�
   expect(radarRows([{ name: '甲', score: 3 }, { name: '乙', score: 1 }, { name: '丙' }])).toEqual([]);
 });
 
-it('内部榜单提供厂牌、场景和评分入口，口味两栏各最多十项', async () => {
+it('内部榜单提供厂牌、场景和评分入口，口味两栏各最多二十项', async () => {
   const data = payload({ rankings: {
     watched_performers: [{ name: '演员甲', entity_id: 1, peach_items: 2, play_count: 9 }],
     watched_studios: [{ name: '厂牌甲', entity_id: 2, peach_items: 2, play_count: 8 }],
@@ -186,9 +186,10 @@ it('内部榜单提供厂牌、场景和评分入口，口味两栏各最多十�
   expect(props.onSignal).toHaveBeenCalledWith('studio', '厂牌甲');
   await click([...host.querySelectorAll('[role=tab]')].find(tab => tab.textContent === '场景') ?? null);
   expect(host.querySelector('a[href="/assets/3"]')?.textContent).toContain('场景甲');
-  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('li')).toHaveLength(10);
-  expect(host.querySelector('[aria-label="场景口味"]')?.querySelectorAll('li')).toHaveLength(10);
-  await click([...host.querySelectorAll('[role=tab]')].find(tab => tab.textContent === '评分排行') ?? null);
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('li')).toHaveLength(12);
+  expect(host.querySelector('[aria-label="场景口味"]')?.querySelectorAll('li')).toHaveLength(12);
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('ol')[0]?.children).toHaveLength(10);
+  expect(host.querySelector('[aria-label="演员口味"]')?.querySelectorAll('ol')[1]?.children).toHaveLength(2);
   expect(host.textContent).toContain('4.5 / 5');
   expect(host.querySelector('[data-scene-feedback]')).not.toBeNull();
 });
@@ -252,10 +253,9 @@ it('维度不足三个时画像卡不出雷达，排行条照常出', async () =
 it('没有名次的榜给一句怎么补，不重复「暂无足够证据」', async () => {
   const { host } = await open();
   await click([...host.querySelectorAll('[role=tab]')].find((tab) => tab.textContent === 'Peach 内部') ?? null);
-  await click([...host.querySelectorAll('[role=tab]')].find((tab) => tab.textContent === '创作者') ?? null);
-  const panel = [...host.querySelectorAll('[role=tabpanel]')].at(-1)!;
-  expect(panel.textContent).toContain('暂无足够证据');
-  expect(panel.textContent).toContain('在 Peach 里播放或评价作品后，这里会列出对应的创作者。');
+  const panel = host.querySelector('[aria-label="Peach 口味维度"]')?.closest('[role=tablist]')?.parentElement?.parentElement;
+  expect(panel?.textContent).toContain('暂无足够证据');
+  expect(panel?.textContent).toContain('在 Peach 里播放或评价作品后，这里会列出对应的女优。');
 });
 
 it('雷达半径按平方根刻度：最大的维度落在外圈，浮层读的仍是原始次数', async () => {
@@ -436,7 +436,7 @@ it('馆藏里有对应条目的名次才点得动，点了把信号交回给壳�
 });
 
 it('口味总结那几条各走各的出口：探索交信号，下一步交路由', async () => {
-  const { props, host } = await open();
+  const { props, host } = await open({}, legacyProps(), 'peach');
   await click(rowNamed(host, '探索标签丙'));
   expect(props.onSignal.mock.calls).toEqual([['tag', '标签丙']]);
   await click(rowNamed(host, '去复核'));

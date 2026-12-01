@@ -147,8 +147,8 @@ RSS 条目中的 `images.main` 是主缩略图，`images.previews` 是带独立 
 | `/subscriptions` | 关注管理：关注列表、添加关注、JAV 订阅源 |
 | `/sources` | 来源和凭证：采集来源、访问方式与凭据状态 |
 | `/tasks` | 任务中心与云下载进度 |
-| `/stats` | 统计 |
-| `/taste` | 口味分析 |
+| `/stats` | 侧栏统计：全馆藏演员与场景排行、最近看过 |
+| `/taste` | 侧栏口味：内部观看、评分与偏好画像 |
 | `/review` | 人工复核 |
 | `/data-cleanup` | 数据管理 |
 | `/duplicates` | 重复文件 |

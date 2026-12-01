@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
-import { fmtSize, LOC } from '@peach/legacy/core';
+import { entityPath, fmtSize, LOC } from '@peach/legacy/core';
 import { MEDIA_SOURCE_ICONS } from '@peach/legacy/ui';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
@@ -27,6 +27,7 @@ import { ActivityHeat } from '../charts/heat-card';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
 import { ExpandableRanking } from '../components/expandable-ranking';
+import { RankingColumns } from '../components/ranking-columns';
 import { Note } from '../components/note';
 import { Page } from '../components/page';
 import { Progress } from '../components/progress';
@@ -337,6 +338,7 @@ export function StatsPage(props: StatsProps) {
   const covered = `${fmtCount(data.tag_cov)} / ${data.attribution.videos.toLocaleString()}`;
   return (
     <Page>
+      <h1 className="text-title-1-medium text-text-primary">统计</h1>
       <p className="text-caption-1-regular text-text-secondary">
         {`数据库中的当前统计 · ${videos.toLocaleString()} 个视频 · ${fmtSize(bytes)}`}
       </p>
@@ -380,7 +382,17 @@ export function StatsPage(props: StatsProps) {
         </TabPanel>
       </Tabs>
       {/* 旧 `.insightpanel`：整块一张 16px 的填充卡，页签是卡内顶上那条分段控件。 */}
-      <Tabs defaultSelectedKey="tags" className={`${cardClass({ padding: 'none' })} flex flex-col`}>
+      <div className="inline-grid min-w-0 gap-5 lg:grid-cols-2">
+        {(['actors', 'scenes'] as const).map(kind => <section key={kind} className={CARD} aria-label={kind === 'actors' ? '演员馆藏排行' : '场景播放排行'}>
+          <h3 className="text-title-2-medium">{kind === 'actors' ? '演员' : '场景'} · Top 20</h3>
+          <RankingColumns>{(data.library_rankings?.[kind] || []).map((row, index) => <li key={row.id} className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 tabular-nums text-text-secondary">{index + 1}</span>
+            <a className="min-w-0 grow break-words hover:underline" href={kind === 'actors' ? entityPath('performer', row.name, row.id) : `/assets/${row.id}`}>{row.name}</a>
+            <small className="shrink-0 text-text-secondary">{kind === 'actors' ? `${row.scenes || 0} 个场景` : `${row.plays} 次播放`}</small>
+          </li>)}</RankingColumns>
+        </section>)}
+      </div>
+      <Tabs defaultSelectedKey="recent" className={`${cardClass({ padding: 'none' })} flex flex-col`}>
         <div className="px-4 pt-3">
           <SegmentedTabList aria-label="统计维度" className={SEGMENTED_TRACK}>
             <Tab id="tags" className={SEGMENT}>内容标签</Tab>
