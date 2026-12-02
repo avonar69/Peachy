@@ -19,6 +19,7 @@ export interface MediaItem {
   release_date?: string | null;
   play_seconds?: number | null;
   play_count?: number | null;
+  o_count?: number | null;
   rating?: number | null;
   liked?: boolean | number;
   leave_ratio?: number | null;

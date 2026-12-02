@@ -2,6 +2,7 @@
 .peach-react [data-catalog-table] .bui-table :is(th,td) { border-radius: 0; }
 .peach-react [data-catalog-table] .bui-table :is(th,td):first-child { width: 48px; }
 .peach-react [data-catalog-table] .bui-table :is(th,td):nth-child(n+3) { width: 112px; font-variant-numeric: tabular-nums; }
+.peach-react [data-catalog-table][data-orgasm-counts] .bui-table :is(th,td):last-child { width: 9rem; }
 .peach-react [data-catalog-table] [data-list-identity] { position: relative; min-width: 0; padding: 12px 0; }
 .peach-react [data-catalog-table] [data-list-layout] { display: flex; align-items: center; gap: 16px; width: 100%; min-width: 0; text-align: left; }
 .peach-react [data-catalog-table] [data-list-open] { text-align: left; }
