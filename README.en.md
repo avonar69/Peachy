@@ -107,7 +107,7 @@ If a StashDB URL is already linked to another actor, **Merge duplicate actors** 
 
 Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
 
-**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
+**Favorites** in the sidebar shows separate actor and studio rows, newest favorites first, with mouse-wheel and touch scrolling. Actor portraits are 80px circles. Videos with recorded orgasms appear below, highest count first; list view shows and sorts the **Orgasm Count** column. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 

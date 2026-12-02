@@ -63,6 +63,7 @@ export function CatalogListPage(props: CatalogGridProps) {
     },
   });
   const items = result.data?.items || [];
+  const orgasmCounts = props.filters?.state === 'orgasm';
   const total = Number(result.data?.total || 0);
   const folder = props.filters?.folder;
   const allShown = items.length > 0 && items.every(item => props.selected.has(item.id));
@@ -105,10 +106,11 @@ export function CatalogListPage(props: CatalogGridProps) {
         cell: ({ row }) => fmtDur(row.original.duration) || '—' }),
       helper.accessor(item => item.size, { id: 'size', header: '体积', enableSorting: true,
         cell: ({ row }) => row.original.size == null ? '—' : fmtSize(row.original.size) }),
-      helper.accessor(item => item.play_count, { id: 'plays', header: '观看次数', enableSorting: true,
-        cell: ({ row }) => Number(row.original.play_count || 0).toLocaleString() }),
+      helper.accessor(item => orgasmCounts ? item.o_count : item.play_count, {
+        id: orgasmCounts ? 'o' : 'plays', header: orgasmCounts ? 'Orgasm Count' : '观看次数', enableSorting: true,
+        cell: ({ row }) => Number((orgasmCounts ? row.original.o_count : row.original.play_count) || 0).toLocaleString() }),
     ]);
-  }, [props.helpers, props.actions, props.layout, props.selectMode, result.isPlaceholderData]);
+  }, [props.helpers, props.actions, props.layout, props.selectMode, result.isPlaceholderData, orgasmCounts]);
   const table = useTable({
     features, columns, data: items, getRowId: item => String(item.id),
     manualSorting: true, manualPagination: true, rowCount: total,
@@ -127,7 +129,8 @@ export function CatalogListPage(props: CatalogGridProps) {
       }
     },
   });
-  return <div data-catalog-view-mode="list" data-catalog-table="" aria-busy={result.isFetching || undefined} className="flex min-w-0 flex-col gap-4">
+  return <div data-catalog-view-mode="list" data-catalog-table="" data-orgasm-counts={orgasmCounts || undefined}
+    aria-busy={result.isFetching || undefined} className="flex min-w-0 flex-col gap-4">
     <div className="flex flex-wrap justify-end gap-2" role="toolbar" aria-label="作品列表工具栏">
       <DataTableSort label="作品列表" options={CATALOG_SORT_OPTIONS} sorting={sorting}
         onChange={next => table.setSorting(next)} />
@@ -194,7 +197,9 @@ function ListIdentity({ item, props, disabled }: { item: MediaItem; props: Catal
               if (disabled) return;
               if (props.selectMode || event.shiftKey || event.ctrlKey || event.metaKey) props.actions.toggleSelection(item.id, event.shiftKey);
               else props.actions.openEntity('performer', actor);
-            }}>{actor}</a></span>) : who || '未归属'}<span data-list-mobile-metrics="">{fmtDur(item.duration)} · {fmtSize(item.size)}</span></span>
+            }}>{actor}</a></span>) : who || '未归属'}<span data-list-mobile-metrics="">{fmtDur(item.duration)} · {fmtSize(item.size)}
+              {props.filters?.state === 'orgasm' ? <> · Orgasm Count: {Number(item.o_count || 0).toLocaleString()}</> : null}
+            </span></span>
       </span>
     </div>
   </div>;

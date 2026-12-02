@@ -109,7 +109,7 @@ If a StashDB URL is already linked to another actor, **Merge duplicate actors** 
 
 Taste remembers its selected time range per browser, including the last 24 hours and last six months (180 days). Rated ranks actors and studios using `(rated scenes × average + 5 × library average) / (rated scenes + 5)` for the selected window; displayed averages remain unchanged. The Taste summary sentence is omitted.
 
-**Favorites** in the sidebar shows favorited actors in a horizontal portrait strip and videos with a recorded orgasm count, highest count first. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
+**Favorites** in the sidebar shows separate actor and studio rows, newest favorites first, with mouse-wheel and touch scrolling. Actor portraits are 80px circles. Videos with recorded orgasms appear below, highest count first; list view shows and sorts the **Orgasm Count** column. Actor, studio and scene links support normal browser tabs and context menus. **Browsing and Playback → Open actor profiles in a large popup** is optional and off by default: an ordinary actor click opens the existing profile layout over the current page, preserving its position. Close returns to that page; middle-click and modified clicks use normal tabs.
 
 Watch history, favorites and settings stay on your computer. Scanning leaves original files untouched; manual organization offers a preview and an undo for the last batch.
 
@@ -325,7 +325,7 @@ https://github.com/user-attachments/assets/a5610874-e611-41bb-be22-7d99f0d64b62
 
 口味分析范围由浏览器记忆，包含最近二十四小时与最近六个月（一百八十天）。评分榜按当前范围的馆藏平均分加入五个先验评分，公式为「（评分场景数 × 实际均分 ＋ 5 × 馆藏均分）÷（评分场景数 ＋ 5）」；实际均分不变。口味画像省略总结句。
 
-侧栏收藏页横向展示已收藏演员，并按记录次数递减列出有高潮记录的视频。演员、厂牌与场景链接支持浏览器新标签页和右键菜单。「浏览与播放」可开启演员资料大浮层，默认关闭；普通点击在保留原页面位置的情况下展示既有演员资料布局，关闭即返回。中键和修饰键继续使用浏览器原生链接行为。
+侧栏收藏页按最近收藏在前的顺序，分别横向展示演员与厂牌，支持鼠标滚轮和触摸滚动，演员头像为 80px 圆形。下方视频按高潮记录次数递减排列，列表显示并排序高潮计数列。演员、厂牌与场景链接支持浏览器新标签页和右键菜单。「浏览与播放」可开启演员资料大浮层，默认关闭；普通点击在保留原页面位置的情况下展示既有演员资料布局，关闭即返回。中键和修饰键继续使用浏览器原生链接行为。
 
 观看记录、收藏和设置保存在本机。扫描不动原文件；手动整理先预览，可撤回上一批。
 
