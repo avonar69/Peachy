@@ -108,6 +108,30 @@ describe('收藏与演员资料浮层', () => {
       await actor.waitFor(); assert.equal(page.url(), original);
       assert.equal(await actor.getAttribute('data-popup-return-marker'), 'kept');
       await page.waitForFunction(value => Math.abs(window.scrollY - value) < 2, originalScroll);
+      await page.evaluate(() => {
+        const stage = document.createElement('dialog');
+        stage.dataset.popupLayerTest = '';
+        const link = document.createElement('a');
+        link.href = '/performers/90101'; link.textContent = 'Scene actor';
+        stage.append(link); document.body.append(stage); stage.showModal();
+      });
+      const stage = page.locator('dialog[data-popup-layer-test]');
+      await stage.getByRole('link', { name: 'Scene actor' }).click();
+      await profile.locator('[data-entity-title] h2').waitFor();
+      const frame = stage.locator('iframe[data-actor-popup-frame]');
+      await frame.waitFor();
+      assert.ok(await frame.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element;
+      }));
+      await page.screenshot({ path: `../build/actor-popup-modal-${viewport.name}.png` });
+      await stage.getByRole('button', { name: 'Close', exact: true }).click();
+      await frame.waitFor({ state: 'detached' });
+      assert.ok(await stage.evaluate((element: HTMLDialogElement) => element.open));
+      await stage.getByRole('link', { name: 'Scene actor' }).click();
+      await frame.waitFor();
+      await stage.getByRole('button', { name: 'Close', exact: true }).click();
+      await stage.evaluate((element: HTMLDialogElement) => { element.close(); element.remove(); });
     } catch (error) {
       console.log('Actor popup diagnostics', JSON.stringify({ problems: opened.problems, frames: await Promise.all(page.frames().map(async frame => ({
         url: frame.url(), text: await frame.locator('body').innerText().then(text => text.slice(0, 1000)).catch(() => ''),
